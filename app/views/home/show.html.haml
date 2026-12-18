@@ -2,7 +2,9 @@
 
 %main
   %header.top
-    %h1 openSUSE packages
+    %h1
+      = image_tag "/icon.svg", alt: "", class: "logo", width: 40, height: 40
+      openSUSE packages
     %nav= icon_link :distribution, "Distributions and repositories", distributions_path
 
   = form_with url: root_path, method: :get, class: "search", role: "search",

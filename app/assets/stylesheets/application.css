@@ -34,6 +34,7 @@ a { color: var(--accent); }
 .search input[type=search] { flex: 1 1 20rem; }
 .search input, .search select { font: inherit; padding: 0.5rem 0.75rem; border: 1px solid var(--line); border-radius: 6px; }
 
+.top h1 { display: flex; align-items: center; gap: 0.6rem; }
 .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.5rem 1.5rem; }
 
 /* A search input inside a box with a search icon, and a clear button while the input has text. */
