@@ -111,7 +111,7 @@ jobs:
 
       - name: Make the image tags
         id: meta
-        uses: docker/metadata-action@v5
+        uses: docker/metadata-action@v6
         with:
           images: ghcr.io/${{ github.repository }}
           # latest for the Quadlet files, and the commit to roll back to an older version.
