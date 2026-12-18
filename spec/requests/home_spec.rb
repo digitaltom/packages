@@ -12,12 +12,15 @@ RSpec.describe "Home page" do
   it "offers no choice of all distributions or architectures, and selects the first distribution and x86_64" do
     Distribution.create!(key: "tumbleweed", name: "openSUSE Tumbleweed", position: 0)
     Distribution.create!(key: "leap-16.0", name: "openSUSE Leap 16.0", position: 1)
+    Distribution.create!(key: "any", name: "any openSUSE", position: 2)
     Repository.create!(key: "tw-oss", distribution: distribution("tumbleweed"), project: "openSUSE:Factory", name: "oss",
       base_url: "https://example.org/tw", arches: %w[aarch64 x86_64])
+    Package.create!(name: "vim", builds: [ { repo: "tw-oss", distro: "tumbleweed", arch: "x86_64" } ])
 
-    get root_path(distro: "", arch: "")
+    get root_path(q: "vim", distro: "", arch: "")
 
     expect(response.body).to match(%r{Search across\s*<a href="/distributions">2 distributions</a>\s*and 1 repository})
+    expect(response.body).to match(%r{<h3>Install on</h3>\s*<select})
     expect(response.body.scan(/<option[^>]*value="([^"]+)">\1</).flatten).to eq(%w[aarch64 ppc64le s390x x86_64])
     expect(response.body).not_to include("All distributions", "All architectures")
     expect(response.body).to include('<option selected="selected" value="tumbleweed">', '<option selected="selected" value="x86_64">')
@@ -29,8 +32,11 @@ RSpec.describe "Home page" do
     Repository.create!(key: "leap-oss", distribution: distribution("leap-16.0"), project: "openSUSE:Leap:16.0", name: "oss",
       base_url: "https://example.org/leap", arches: %w[x86_64])
 
+    Package.create!(name: "vim", builds: [ { repo: "tw-oss", distro: "tumbleweed", arch: "x86_64" },
+      { repo: "leap-oss", distro: "leap-16.0", arch: "aarch64" } ])
+
     get root_path(distro: "leap-16.0", arch: "aarch64")
-    get root_path, headers: { "User-Agent" => linux_firefox("x86_64") }
+    get root_path(q: "vim"), headers: { "User-Agent" => linux_firefox("x86_64") }
 
     expect(response.body).to include('<option selected="selected" value="leap-16.0">', '<option selected="selected" value="aarch64">')
   end
@@ -39,7 +45,9 @@ RSpec.describe "Home page" do
     Repository.create!(key: "tw-oss", distribution: distribution("tumbleweed"), project: "openSUSE:Factory", name: "oss",
       base_url: "https://example.org/tw", arches: %w[aarch64 x86_64])
 
-    get root_path, headers: { "User-Agent" => linux_firefox("aarch64") }
+    Package.create!(name: "vim", builds: [ { repo: "tw-oss", distro: "tumbleweed", arch: "aarch64" } ])
+
+    get root_path(q: "vim"), headers: { "User-Agent" => linux_firefox("aarch64") }
 
     expect(response.body).to include('<option selected="selected" value="aarch64">')
   end
@@ -51,19 +59,20 @@ RSpec.describe "Home page" do
 
     get root_path(q: "vim", distro: "tumbleweed", arch: "x86_64")
 
-    expect(response.body).to include(%(href="/packages/vim?arch=x86_64&amp;distro=tumbleweed"), %(href="/packages/vim"))
+    expect(response.body).to include(%(href="/packages/vim?arch=x86_64&amp;distro=tumbleweed"))
+    expect(response.body).not_to include("All distributions and architectures")
   end
 
   it "links each version in the results to its RPM file" do
     Repository.create!(key: "tw", distribution: distribution("tumbleweed"), project: "openSUSE:Factory", name: "oss",
       base_url: "https://origin.example.org/tw", public_url: "https://mirror.example.org/tw")
     Package.create!(name: "vim", builds: [ { repo: "tw", distro: "tumbleweed", arch: "x86_64", version: "9.2", release: "1",
-      location: "x86_64/vim-9.2-1.x86_64.rpm" } ])
+      location: "x86_64/vim-9.2-1.x86_64.rpm", package_size: 3_621_834, tier: "devel" } ])
 
     get root_path(q: "vim")
 
     expect(response.body).to include(%(href="https://mirror.example.org/tw/x86_64/vim-9.2-1.x86_64.rpm"),
-      %(aria-label="Download vim-9.2-1.x86_64.rpm"))
+      %(aria-label="Download vim-9.2-1.x86_64.rpm"), ">vim-9.2-1.x86_64.rpm</a>", %(<span class="size">3.45 MB</span>), %(<span class="muted">· devel</span>))
   end
 
   it "shows the newest build of the selected distribution and architecture" do
@@ -80,8 +89,59 @@ RSpec.describe "Home page" do
 
     get root_path(q: "vim", distro: "tumbleweed", arch: "x86_64")
 
-    expect(response.body).to include("<dd>9.2-1</dd>", "Install on openSUSE Tumbleweed")
+    expect(response.body).to include("<dd>\n9.2-1\n", '<option selected="selected" value="tumbleweed">openSUSE Tumbleweed</option>')
     expect(response.body).not_to include("9.1-", "9.3-")
+  end
+
+  it "shows the official build, not a newer build of a devel project" do
+    Repository.create!(key: "leap-oss", distribution: distribution("leap-16.0"), project: "openSUSE:Leap:16.0", name: "oss",
+      base_url: "https://example.org/leap")
+    Repository.create!(key: "leap-mail", distribution: distribution("leap-16.0"), project: "server:mail", name: "16.0",
+      base_url: "https://example.org/mail", tier: "devel")
+    Package.create!(name: "mutt", builds: [
+      { repo: "leap-oss", distro: "leap-16.0", arch: "x86_64", version: "2.2", release: "1", build_time: 30.days.ago, tier: "official" },
+      { repo: "leap-mail", distro: "leap-16.0", arch: "x86_64", version: "2.3", release: "1", build_time: 1.day.ago, tier: "devel" }
+    ])
+
+    get root_path(q: "mutt", distro: "leap-16.0", arch: "x86_64")
+
+    expect(response.body).to include("<dd>\n2.2-1\n", %(href="/repositories/leap-oss"), "sudo zypper install mutt")
+    expect(response.body).not_to include("2.3-1", "addrepo")
+  end
+
+  it "searches all distributions, and offers only the distributions and architectures with builds" do
+    distribution("tumbleweed")
+    distribution("leap-16.0")
+    Package.create!(name: "vim", builds: [ { repo: "leap", distro: "leap-16.0", arch: "x86_64" },
+      { repo: "tw", distro: "tumbleweed", arch: "aarch64" } ])
+
+    get root_path(q: "vim", distro: "leap-16.0", arch: "aarch64")
+    expect(response.body).to match(%r{<span class="count" id="result-count">1 package</span>})
+      .and include('<option selected="selected" value="leap-16.0">', '<option selected="selected" value="x86_64">',
+        '<option disabled="disabled" value="aarch64">')
+    expect(cookies[:arch]).to eq("aarch64")
+
+    get root_path(q: "vim", page: "1", pkg: "vim", distro: "tumbleweed"), headers: { "Turbo-Frame" => "package" }
+    expect(response.body).to start_with(%(<turbo-frame id="package">))
+      .and include('<option selected="selected" value="aarch64">', '<option disabled="disabled" value="x86_64">')
+  end
+
+  it "says when a package has no build for a listed distribution and architecture" do
+    distribution("tumbleweed")
+    Package.create!(name: "vim", builds: [ { repo: "tw", distro: "tumbleweed", arch: "i586" } ])
+
+    get root_path(q: "vim")
+
+    expect(response.body).to include("No build for a listed distribution and architecture.")
+    expect(response.body).not_to include("sudo zypper install", "Install on")
+  end
+
+  it "updates the count in the search field with a stream in the results frame" do
+    Package.create!(name: "vim", builds: [ { repo: "tw", distro: "tumbleweed", arch: "x86_64" } ])
+
+    get root_path(q: "vim"), headers: { "Turbo-Frame" => "results" }
+
+    expect(response.body).to include(%(<turbo-stream action="update" target="result-count"><template>1 package</template></turbo-stream>))
   end
 
   it "marks the words of the search in the names and summaries of the results" do
@@ -94,6 +154,7 @@ RSpec.describe "Home page" do
   end
 
   it "shows the selected package in the detail pane, else the first result" do
+    distribution("tumbleweed")
     Package.create!(name: "vim", summary: "Vi IMproved", builds: [ { repo: "tw", distro: "tumbleweed", arch: "x86_64" } ])
     Package.create!(name: "vim-data", summary: "Runtime files", builds: [ { repo: "tw", distro: "tumbleweed", arch: "x86_64" } ])
 
@@ -109,6 +170,7 @@ RSpec.describe "Home page" do
   end
 
   it "renders only the detail pane, without a search, for a click in the result list" do
+    distribution("tumbleweed")
     Package.create!(name: "vim-data", summary: "Runtime files", builds: [ { repo: "tw", distro: "tumbleweed", arch: "x86_64" } ])
     get root_path(q: "vim")
     expect(PackageSearch).not_to receive(:new)
@@ -124,7 +186,7 @@ RSpec.describe "Home page" do
     expect(response.body).to include(%(<a href="/?pkg=vim-data&amp;q=vim">))
   end
 
-  it "adds the devel repository to the install command if no official repository has the package" do
+  it "adds the devel or third-party repository to the install command if no official repository has the package" do
     Repository.create!(key: "tw-oss", distribution: distribution("tumbleweed"), project: "openSUSE:Factory", name: "oss",
       base_url: "https://example.org/tw")
     Repository.create!(key: "devel-tools", distribution: distribution("tumbleweed"), project: "devel:tools", name: "openSUSE_Tumbleweed",
@@ -138,6 +200,12 @@ RSpec.describe "Home page" do
 
     get root_path(q: "gdb-next")
     expect(response.body).to include(">sudo zypper addrepo --refresh https://example.org/devel-tools devel-tools\nsudo zypper install gdb-next<")
+
+    Repository.create!(key: "tumbleweed-packman", distribution: distribution("tumbleweed"), project: "Packman", name: "openSUSE_Tumbleweed",
+      base_url: "https://example.org/packman", tier: "third-party")
+    Package.create!(name: "ffmpeg-7", builds: [ { repo: "tumbleweed-packman", distro: "tumbleweed", arch: "x86_64", tier: "third-party" } ])
+    get root_path(q: "ffmpeg-7")
+    expect(response.body).to include(">sudo zypper addrepo --refresh https://example.org/packman tumbleweed-packman\nsudo zypper install ffmpeg-7<")
   end
 
   it "links back to the last search from the other pages" do
@@ -161,6 +229,30 @@ RSpec.describe "Home page" do
 
     get root_path
     expect(response.body).not_to include("Vi IMproved")
+  end
+
+  it "shows the changelog and the advisories of the shown build in closed sections" do
+    Distribution.create!(key: "tumbleweed", name: "openSUSE Tumbleweed", position: 0)
+    Package.create!(name: "vim", builds: [ { name: "vim", repo: "tw", distro: "tumbleweed", arch: "x86_64", source_rpm: "vim-9.2-1.src.rpm" } ])
+    Changelog.create!(repo: "tw", source_rpm: "vim-9.2-1.src.rpm", entries: [ { "author" => "Ann", "date" => Time.utc(2026, 3, 4, 12), "text" => "- Update to 9.2" } ])
+    Advisory.create!(repo: "tw", advisory_id: "openSUSE-SU-2026:0001-1", severity: "important", title: "Security update for vim",
+      issued_at: 2.days.ago, packages: [ { "name" => "vim" } ],
+      references: [ { "id" => "CVE-2026-1", "href" => "https://example.org/cve" }, { "id" => "bad", "href" => "javascript:alert(1)" } ])
+    Advisory.create!(repo: "other", advisory_id: "openSUSE-SU-2026:0002-1", packages: [ { "name" => "vim" } ])
+
+    get root_path(q: "vim")
+
+    expect(response.body).to include("<summary>Package Changelog</summary>", %(<time datetime="2026-03-04">2026-03-04</time>), "- Update to 9.2", "Advisories\n<span class=\"muted\">1</span>\n</summary>",
+      "Security update for vim", %(href="https://example.org/cve"))
+    expect(response.body).not_to include("openSUSE-SU-2026:0002-1", "javascript:")
+  end
+
+  it "shows no changelog or advisory sections without data" do
+    Package.create!(name: "vim", builds: [ { name: "vim", repo: "tw", distro: "tumbleweed", arch: "x86_64" } ])
+
+    get root_path(q: "vim")
+
+    expect(response.body).not_to include("<details class=\"more\">")
   end
 
   it "says when nothing matches" do

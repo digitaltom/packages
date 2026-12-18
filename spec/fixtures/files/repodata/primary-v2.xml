@@ -4,36 +4,43 @@
   <name>vim</name>
   <arch>x86_64</arch>
   <version epoch="0" ver="9.2.0" rel="1.1"/>
-  <checksum type="sha256" pkgid="YES">0000</checksum>
+  <checksum type="sha256" pkgid="YES">p6</checksum>
   <summary>Vi IMproved, version 9.2</summary>
   <description>Description of vim.</description>
   <packager>https://bugs.opensuse.org</packager>
   <url>https://example.org/vim</url>
   <time file="1700009000" build="1700009000"/>
-  <size package="1" installed="1" archive="1"/>
+  <size package="1000" installed="3000" archive="3100"/>
   <location href="x86_64/vim-9.2.0-1.1.x86_64.rpm"/>
   <format>
     <rpm:license>MIT</rpm:license>
+    <rpm:vendor>openSUSE</rpm:vendor>
+    <rpm:sourcerpm>vim-9.2.0-1.1.src.rpm</rpm:sourcerpm>
     <rpm:group>Productivity/Editors/Other</rpm:group>
     <rpm:provides>
       <rpm:entry name="vim" flags="EQ" epoch="0" ver="9.2.0" rel="1.1"/>
     </rpm:provides>
+    <file>/usr/bin/vim</file>
+    <file type="dir">/etc/vim</file>
+    <file type="ghost">/etc/vimrc.local</file>
   </format>
 </package>
 <package type="rpm">
   <name>python3.13-dollar</name>
   <arch>noarch</arch>
   <version epoch="0" ver="1.0" rel="1.1"/>
-  <checksum type="sha256" pkgid="YES">0000</checksum>
+  <checksum type="sha256" pkgid="YES">p5</checksum>
   <summary>$summary looks like a field path</summary>
   <description>Description of python3.13-dollar.</description>
   <packager>https://bugs.opensuse.org</packager>
   <url>https://example.org/python3.13-dollar</url>
   <time file="1700000000" build="1700000000"/>
-  <size package="1" installed="1" archive="1"/>
+  <size package="1000" installed="3000" archive="3100"/>
   <location href="noarch/python3.13-dollar-1.0-1.1.noarch.rpm"/>
   <format>
     <rpm:license>MIT</rpm:license>
+    <rpm:vendor>openSUSE</rpm:vendor>
+    <rpm:sourcerpm>python-dollar-1.0-1.1.src.rpm</rpm:sourcerpm>
     <rpm:group>Productivity/Editors/Other</rpm:group>
     <rpm:provides>
       <rpm:entry name="python3.13-dollar" flags="EQ" epoch="0" ver="1.0" rel="1.1"/>

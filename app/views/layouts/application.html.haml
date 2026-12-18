@@ -9,6 +9,8 @@
     %meta{ name: "color-scheme", content: "light dark" }
     = csrf_meta_tags
     = csp_meta_tag
+    = turbo_refresh_method_tag :morph
+    = turbo_refresh_scroll_tag :preserve
     %link{ rel: "icon", href: "/icon.png", type: "image/png" }
     %link{ rel: "icon", href: "/icon.svg", type: "image/svg+xml" }
     %link{ rel: "apple-touch-icon", href: "/icon.png" }

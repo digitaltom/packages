@@ -9,6 +9,11 @@
     <size>4242</size>
     <open-size>9000</open-size>
   </data>
+  <data type="other">
+    <checksum type="sha256">ooo</checksum>
+    <location href="repodata/ooo-other.xml.gz"/>
+    <size>77</size>
+  </data>
   <data type="filelists">
     <checksum type="sha512">fff</checksum>
     <location href="repodata/fff-filelists.xml.zst"/>

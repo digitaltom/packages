@@ -16,14 +16,30 @@ namespace :catalog do
     logger.info "syncing #{repositories.size} #{"repository".pluralize(repositories.size)}"
 
     started = Time.current
-    results = repositories.to_h do |repository|
-      [ repository.key, RepositoryImport.new(repository, force: ENV["FORCE"].present?, logger:).call ]
+    imports = repositories.map { RepositoryImport.new(it, force: ENV["FORCE"].present?, logger:) }
+    results = imports.map do |import|
+      import.call
     rescue StandardError
-      [ repository.key, :failed ]
+      :failed
     end
-    summary = results.values.tally.map { |result, count| "#{count} #{result}" }.join(", ")
+    summary = results.tally.map { |result, count| "#{count} #{result}" }.join(", ")
     logger.info "done in #{(Time.current - started).round(1)}s: #{summary}"
-    exit 1 if results.value?(:failed)
+
+    # The result and the counts of each repository, then their totals. Only an
+    # import has counts: an unchanged repository downloads nothing.
+    keys = repositories.map(&:key)
+    counts = Repository.where(:key.in => keys).pluck(:key, :package_count).to_h
+    columns = %i[downloaded packages_added packages_removed builds_added builds_removed]
+    cells = ->(stats) { stats ? [ ActiveSupport::NumberHelper.number_to_human_size(stats[:downloaded]), *stats.values_at(*columns.drop(1)) ] : [ "" ] * 5 }
+    totals = columns.to_h { |column| [ column, imports.sum { it.stats&.fetch(column).to_i } ] }
+    rows = keys.zip(results, imports).map { |key, result, import| [ key, result, counts[key], *cells[import.stats] ] }
+    format = "%-#{[ "REPOSITORY", *keys ].map(&:length).max}s  %-10s %9s %10s %10s %10s %10s %10s\n"
+    puts
+    printf format, "REPOSITORY", "RESULT", "PACKAGES", "DOWNLOAD", "+PACKAGES", "-PACKAGES", "+BUILDS", "-BUILDS"
+    rows.each { printf format, *it }
+    printf format, "total", "", counts.values.sum(&:to_i), *cells[totals]
+    puts "", "#{Package.count} #{"package".pluralize(Package.count)} in the catalog"
+    exit 1 if results.include?(:failed)
   end
 
   desc "Show the import status of each repository, and which repositories changed since their import"
@@ -33,7 +49,9 @@ namespace :catalog do
     # UPDATED AT: when openSUSE published the repository. SYNCED AT: when the catalog last synced it.
     repositories = Repository.order_by(key: 1).to_a
     abort no_repositories if repositories.empty?
-    format = "%-26s %9s  %-20s  %-20s  %s\n"
+    # The first column is as wide as the longest key, with its indent of 2 spaces.
+    width = [ "REPOSITORY".length, *repositories.map { it.key.length + 2 } ].max
+    format = "%-#{width}s %9s  %-20s  %-20s  %s\n"
     printf format, "REPOSITORY", "PACKAGES", "UPDATED AT", "SYNCED AT", "STATUS"
     repomds = Repository.published_repomds(repositories)
     Repository.by_distribution(repositories).each do |distribution, group|

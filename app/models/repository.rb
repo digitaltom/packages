@@ -23,6 +23,8 @@ class Repository
   # The highest build of each release package in the last sync that declares
   # an end of support: [ { "name", "epoch", "version", "release", "end_of_life" } ]
   field :release_builds, type: Array, default: []
+  # The armored OpenPGP key from repodata/repomd.xml.key, which signs repomd.xml.
+  field :signing_key, type: String
 
   # distro holds the key of the distribution, as in the builds of each package.
   belongs_to :distribution, foreign_key: :distro, primary_key: :key
@@ -32,7 +34,11 @@ class Repository
 
   validates :key, :project, :name, :base_url, presence: true
 
-  after_destroy { remove_builds }
+  after_destroy do
+    remove_builds
+    Changelog.where(repo: key).delete_all
+    Advisory.where(repo: key).delete_all
+  end
 
   def to_param = key
 
@@ -40,6 +46,15 @@ class Repository
   def self.evr(build) = build.values_at("epoch", "version", "release")
 
   def public_url = super.presence || base_url
+
+  def signing_key_url = "#{public_url}/repodata/repomd.xml.key"
+
+  # The details of signing_key, or nil if there is none or it cannot be read.
+  def signing_key_details
+    @signing_key_details ||= SigningKey.new(signing_key) if signing_key
+  rescue SigningKey::Error
+    nil
+  end
 
   # A crashed import releases its lock after this time.
   LOCK_TIMEOUT = 1.hour
@@ -65,8 +80,8 @@ class Repository
         repository.update!(
           distribution:, project: repo[:project], name: repo[:name],
           priority: repo.fetch(:priority, 0), tier: repo.fetch(:tier, "official"),
-          base_url: "#{urls[:base_url]}/#{repo[:path]}",
-          public_url: urls[:public_url] && "#{urls[:public_url]}/#{repo[:path]}"
+          base_url: repo[:url] || "#{urls[:base_url]}/#{repo[:path]}",
+          public_url: repo[:url] || (urls[:public_url] && "#{urls[:public_url]}/#{repo[:path]}")
         )
         repository
       end
@@ -118,7 +133,9 @@ class Repository
       Thread.new do
         Rails.application.executor.wrap do
           read = proc { Repodata.repomd(repository.base_url) rescue nil }
-          repomd = expires_in ? Rails.cache.fetch([ "repomd-file", repository.base_url ], expires_in:, skip_nil: true, &read) : read.call
+          # The members are part of the key: a changed struct must not load an old cached copy.
+          key = [ "repomd-file", Repodata::RepomdFile.members, Repodata::DataFile.members, repository.base_url ]
+          repomd = expires_in ? Rails.cache.fetch(key, expires_in:, skip_nil: true, &read) : read.call
           [ repository.key, repomd ]
         end
       end

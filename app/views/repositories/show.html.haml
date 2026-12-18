@@ -1,7 +1,9 @@
 - content_for :title, "#{@repository.key} - openSUSE packages"
 
 %main
-  %h1= @repository.key
+  %h1
+    = @repository.key
+    = tier_badge(@repository.tier)
   %dl.facts
     %dt Distribution
     %dd
@@ -24,12 +26,35 @@
     %dd= time_tag(@repository.latest_published_at(@repomd))
     %dt Synced
     %dd= time_tag(@repository.imported_at)
+    %dt Signing key
+    %dd
+      - if (key = @repository.signing_key_details)
+        = key.user_id
+        %br
+        %code= key.fingerprint.scan(/.{4}/).join(" ")
+        %br
+        %span.muted
+          created #{key.created_at.to_date.iso8601},
+          - if key.expires_at
+            = key.expired? ? "expired" : "expires"
+            = key.expires_at.to_date.iso8601
+          - else
+            does not expire
+      - elsif @repository.signing_key
+        %span.muted The key cannot be read.
+      - else
+        %span.muted None
 
   %h2 Add this repository
   %p
     To install packages from this repository, add it to your system with zypper.
     The refresh asks you to trust the signing key of the repository.
   = render "shared/commands", command: "#{addrepo_command(@repository)}\nsudo zypper refresh"
+  - if @repository.signing_key
+    %p When zypper asks you to trust the key, make sure that its fingerprint matches the one above.
+    %details.older
+      %summary= link_to "repomd.xml.key", @repository.signing_key_url, data: { turbo: false }
+      = render "shared/commands", command: @repository.signing_key
 
   %h2 Packages
   = form_with url: repository_path(@repository), method: :get, class: "search", role: "search",

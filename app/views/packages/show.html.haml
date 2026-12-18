@@ -10,8 +10,6 @@
     - if web_url?(@package.url)
       %dt Homepage
       %dd= link_to @package.url, @package.url, rel: "nofollow noopener"
-    %dt API
-    %dd= link_to "JSON", api_v1_package_path(@package.name)
 
   %h2 Builds
   = form_with url: package_path(@package), method: :get, class: "search",
@@ -35,7 +33,9 @@
               %li
                 .repo-line
                   %strong= versions.first.first.version_release
-                  = icon_link :repository, repo, repository_path(repo), class: "muted"
+                  %span
+                    = icon_link :repository, repo, repository_path(repo), class: "muted"
+                    = tier_badge(versions.first.first.tier)
                 = render "builds", builds: versions.first
                 - if versions.size > 1
                   %details.older

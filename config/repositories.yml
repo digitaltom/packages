@@ -22,10 +22,13 @@
 #           against OBS before you rely on them.
 # name      Repository name inside the project.
 # path      Path below base_url and below public_url.
+# url       Full URL of a repository on another server, such as Packman. It
+#           replaces base_url, public_url and path.
 # priority  Repositories with a higher priority supply the summary, description
 #           and license of a package. Default: 0. A repository with a negative
 #           priority supplies them only for packages that no other repository has.
-# tier      official or devel. Default: official.
+# tier      official, devel or third-party. Default: official. The install
+#           command adds a devel or third-party repository before it installs.
 #
 # The import downloads from base_url, the origin server. The pages and the API
 # link to public_url, which sends users to a mirror near them.
@@ -116,6 +119,7 @@ shared:
     - "server:messaging"
     - "server:monitoring"
     - "shells"
+    - "shells:fish"
     - "system:packagemanager"
     - "system:systemd"
     - "systemsmanagement"
@@ -143,6 +147,7 @@ shared:
         - { key: tumbleweed-aarch64-oss, project: "openSUSE:Factory:ARM", name: oss, path: ports/aarch64/tumbleweed/repo/oss, priority: 9 }
         - { key: tumbleweed-kde-applications, project: "KDE:Applications", name: KDE_Frameworks5_openSUSE_Tumbleweed, path: "repositories/KDE:/Applications/KDE_Frameworks5_openSUSE_Tumbleweed", priority: -10, tier: devel }
         - { key: tumbleweed-kernel-head, project: "Kernel:HEAD", name: standard, path: "repositories/Kernel:/HEAD/standard", priority: -10, tier: devel }
+        - { key: tumbleweed-packman, project: "Packman", name: openSUSE_Tumbleweed, url: "https://ftp.gwdg.de/pub/linux/misc/packman/suse/openSUSE_Tumbleweed", priority: -10, tier: third-party }
     - key: leap-16.0
       name: openSUSE Leap 16.0
       devel_repositories: ["16.0", openSUSE_Leap_16.0]
@@ -150,6 +155,7 @@ shared:
         - { key: leap-16.0-oss, project: "openSUSE:Leap:16.0", name: oss, path: distribution/leap/16.0/repo/oss, priority: 5 }
         - { key: leap-16.0-non-oss, project: "openSUSE:Leap:16.0:NonFree", name: non-oss, path: distribution/leap/16.0/repo/non-oss, priority: 5 }
         - { key: leap-16.0-kde-applications, project: "KDE:Applications", name: KDE_Frameworks5_openSUSE_Leap_16.0, path: "repositories/KDE:/Applications/KDE_Frameworks5_openSUSE_Leap_16.0", priority: -10, tier: devel }
+        - { key: leap-16.0-packman, project: "Packman", name: openSUSE_Leap_16.0, url: "https://ftp.gwdg.de/pub/linux/misc/packman/suse/openSUSE_Leap_16.0", priority: -10, tier: third-party }
     - key: leap-15.6
       name: openSUSE Leap 15.6
       devel_repositories: ["15.6", openSUSE_Leap_15.6]
@@ -158,6 +164,7 @@ shared:
         - { key: leap-15.6-update, project: "openSUSE:Leap:15.6:Update", name: update, path: update/leap/15.6/oss }
         - { key: leap-15.6-backports, project: "openSUSE:Backports:SLE-15-SP6:Update", name: backports, path: update/leap/15.6/backports }
         - { key: leap-15.6-sle, project: "SUSE:SLE-15-SP6:Update", name: sle, path: update/leap/15.6/sle }
+        - { key: leap-15.6-packman, project: "Packman", name: openSUSE_Leap_15.6, url: "https://ftp.gwdg.de/pub/linux/misc/packman/suse/openSUSE_Leap_15.6", priority: -10, tier: third-party }
     # SUSE Linux Enterprise. Only the BCI (Base Container Images) repositories
     # are public. The full SLES repositories need a SUSE Customer Center subscription.
     # The project and name fields are labels, not OBS names: these repositories come from SUSE's internal build service.
@@ -182,3 +189,12 @@ shared:
       repositories:
         - { key: sle-15-sp7-bci-x86_64, project: "SLE-BCI:15-SP7", name: x86_64, path: x86_64/product, priority: -5 }
         - { key: sle-15-sp7-bci-aarch64, project: "SLE-BCI:15-SP7", name: aarch64, path: aarch64/product, priority: -5 }
+    # Third-party repositories that build one package set for every openSUSE
+    # distribution. The project and name fields are labels: the server and the repository.
+    - key: any
+      name: any openSUSE
+      repositories:
+        - { key: any-vscode, project: "packages.microsoft.com", name: vscode, url: "https://packages.microsoft.com/yumrepos/vscode", priority: -10, tier: third-party }
+        - { key: any-github-cli, project: "cli.github.com", name: rpm, url: "https://cli.github.com/packages/rpm", priority: -10, tier: third-party }
+        - { key: any-google-chrome, project: "dl.google.com", name: chrome-stable-x86_64, url: "https://dl.google.com/linux/chrome/rpm/stable/x86_64", priority: -10, tier: third-party }
+        - { key: any-google-cloud-sdk, project: "packages.cloud.google.com", name: cloud-sdk-el10-x86_64, url: "https://packages.cloud.google.com/yum/repos/cloud-sdk-el10-x86_64", priority: -10, tier: third-party }

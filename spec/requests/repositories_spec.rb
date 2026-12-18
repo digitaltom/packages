@@ -14,8 +14,7 @@ RSpec.describe "Repositories" do
   it "shows no status pill for a repository that is up to date" do
     Repository.create!(key: "tumbleweed-oss", distribution: distribution("tumbleweed"), project: "openSUSE:Factory", name: "oss",
       base_url: "https://example.org/tw", status: "ok", repomd_checksum: "a")
-    allow(Repodata).to receive(:repomd).and_return(Repodata::RepomdFile.new(checksum: "a", primary_href: "p",
-      primary_checksum_type: "sha256", primary_checksum: "x", primary_size: 1, published_at: nil))
+    allow(Repodata).to receive(:repomd).and_return(Repodata::RepomdFile.new(checksum: "a", published_at: nil, files: {}))
 
     get repositories_path
 

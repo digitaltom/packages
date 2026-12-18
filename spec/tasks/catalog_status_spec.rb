@@ -4,11 +4,11 @@ require "rake"
 RSpec.describe "catalog:status" do
   before(:all) { Rails.application.load_tasks if Rake::Task.tasks.empty? }
 
-  def capture_lines
+  def capture_lines(strip: true)
     output = StringIO.new
     $stdout = output
     yield
-    output.string.lines.map(&:strip)
+    output.string.lines.map { strip ? it.strip : it }
   ensure
     $stdout = STDOUT
   end
@@ -46,5 +46,16 @@ RSpec.describe "catalog:status" do
     expect(lines[7..8]).to eq([ "", "openSUSE Leap 16.0 (supported until 2099-12-31)" ])
     expect(lines[9]).to start_with("aaa-leap")
     expect(lines.size).to eq(10)
+  end
+
+  it "makes the first column as wide as the longest repository key" do
+    repository("short", "a")
+    repository("a-repository-key-that-is-longer-than-26-characters", "a")
+    allow(Repodata).to receive(:repomd).and_return(instance_double(Repodata::RepomdFile, checksum: "a", published_at: nil))
+
+    header, *rows = capture_lines(strip: false) { Rake::Task["catalog:status"].execute }.grep(/PACKAGES|52890/)
+
+    expect(rows.size).to eq(2)
+    expect(rows.map { it.index("52890") + "52890".length }).to all(eq(header.index("PACKAGES") + "PACKAGES".length))
   end
 end

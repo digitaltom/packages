@@ -16,7 +16,9 @@
             - published_at = repository.latest_published_at(repomd)
             %li
               .repo-line
-                = icon_link :repository, repository.key, repository, class: "repo-name"
+                %span
+                  = icon_link :repository, repository.key, repository, class: "repo-name"
+                  = tier_badge(repository.tier)
                 -# Only a status that needs attention gets a pill.
                 - unless status == "ok"
                   %span.status{ class: status.parameterize }= status

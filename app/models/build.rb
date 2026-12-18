@@ -18,6 +18,19 @@ class Build
   field :location, type: String
   # Digest of the repository data for this package. See RepositoryImport.
   field :digest, type: String
+  # Checksum of the RPM file, as hex, and its type, such as sha256. It
+  # identifies the RPM in the other metadata files (pkgid).
+  field :checksum, type: String
+  field :checksum_type, type: String
+  # File name of the source RPM that the build comes from, such as
+  # vim-9.1.2-1.1.src.rpm. All binary packages of one source build share it.
+  field :source_rpm, type: String
+  field :vendor, type: String
+  # Bytes of the RPM file, and bytes after the install.
+  field :package_size, type: Integer
+  field :installed_size, type: Integer
+  # The files that primary.xml lists: only those in /etc and in bin directories.
+  field :files, type: Array, default: []
 
   def version_release
     "#{version}-#{release}"
@@ -30,6 +43,12 @@ class Build
   def matches?(distro, arch)
     (!distro || self.distro == distro) && (!arch || [ arch, "noarch" ].include?(self.arch))
   end
+
+  # The changelog of the source RPM of this build, or nil.
+  def changelog = (Changelog.where(repo:, source_rpm:).first if source_rpm)
+
+  # The advisories of the repository that released this package, newest first.
+  def advisories = Advisory.where(repo:, "packages.name" => name).order(issued_at: :desc)
 
   # repository: the Repository of this build, or nil if it is gone.
   def download_url(repository)

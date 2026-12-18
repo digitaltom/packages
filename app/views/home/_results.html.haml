@@ -1,12 +1,10 @@
+-# The count in the search field is outside this frame. Turbo runs the stream when it enters the page.
+= turbo_stream.update "result-count", result_count(@result)
 - if @result.total.zero?
   %p.muted= @query.empty? ? "No packages." : "No packages match “#{@query}”."
 - else
   .split
     %section.results{ "aria-label": "Results" }
-      %p.muted
-        = pluralize(number_with_delimiter(@result.total), "package")
-        - unless @query.empty?
-          match “#{@query}”.
       %ol.result-list{ data: { controller: "selection" } }
         - @result.packages.each do |package|
           %li

@@ -70,6 +70,20 @@ RSpec.describe "Show pages" do
     expect(response.body).to include("sudo zypper addrepo --refresh https://example.org/leap leap-16.0-oss\nsudo zypper refresh")
   end
 
+  it "shows the signing key of a repository" do
+    get repository_path(repository)
+    expect(response.body).to include("<dt>Signing key</dt>", "None")
+
+    repository.update!(signing_key: file_fixture("keys/opensuse.asc").read)
+    get repository_path(repository)
+    expect(response.body).to include("openSUSE Project Signing Key", "AD48 5664 E901 B867 051A B15F 35A2 F86E 29B7 00A4",
+      "created 2022-06-20,", "expires", "2030-05-27", "https://example.org/leap/repodata/repomd.xml.key", "BEGIN PGP PUBLIC KEY BLOCK")
+
+    repository.update!(signing_key: "garbage")
+    get repository_path(repository)
+    expect(response.body).to include("The key cannot be read.")
+  end
+
   it "shows a repository with its status, error, and packages" do
     get repository_path(repository)
 
@@ -81,8 +95,9 @@ RSpec.describe "Show pages" do
     get package_path("Python3.13-Requests")
 
     expect(response.body).to include("Requests for humans.", "Apache-2.0", %(href="https://requests.readthedocs.io"),
-      %(href="/repositories/leap-16.0-oss"), "2.32.3-1.2", %(href="/api/v1/packages/python3.13-requests"),
+      %(href="/repositories/leap-16.0-oss"), "2.32.3-1.2",
       %(href="https://example.org/leap/noarch/python3.13-requests-2.32.3-1.2.noarch.rpm"))
+    expect(response.body).not_to include("/api/v1/packages")
   end
 
   it "filters the builds of a package by distribution and architecture" do

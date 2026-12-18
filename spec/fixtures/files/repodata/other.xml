@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<otherdata xmlns="http://linux.duke.edu/metadata/other" packages="5">
+<package pkgid="p1" name="vim" arch="x86_64">
+  <version epoch="0" ver="9.1.1" rel="1.1"/>
+  <changelog author="Ann Example &lt;ann@example.org&gt;" date="1699900000">- Update to 9.1.1</changelog>
+</package>
+<package pkgid="p2" name="vim" arch="x86_64">
+  <version epoch="0" ver="9.1.2" rel="1.1"/>
+  <changelog author="Ann Example &lt;ann@example.org&gt;" date="1699900000">- Update to 9.1.1</changelog>
+  <changelog author="Ann Example &lt;ann@example.org&gt;" date="1700000400">- Update to 9.1.2:
+  * Fix a crash</changelog>
+  <changelog author="Ann Example &lt;ann@example.org&gt;" date="1700000400">- Fix the build</changelog>
+</package>
+<package pkgid="p4" name="vim-data" arch="noarch">
+  <version epoch="0" ver="9.1.2" rel="1.1"/>
+  <changelog author="Ann Example &lt;ann@example.org&gt;" date="1700000400">- Update to 9.1.2:
+  * Fix a crash</changelog>
+</package>
+<package pkgid="p5" name="python3.13-dollar" arch="noarch">
+  <version epoch="0" ver="1.0" rel="1.1"/>
+</package>
+<package pkgid="p6" name="vim" arch="x86_64">
+  <version epoch="0" ver="9.2.0" rel="1.1"/>
+  <changelog author="Ann Example &lt;ann@example.org&gt;" date="1700009000">- Update to 9.2.0</changelog>
+</package>
+<package pkgid="unknown" name="gone" arch="x86_64">
+  <version epoch="0" ver="1" rel="1"/>
+  <changelog author="Ann Example &lt;ann@example.org&gt;" date="1700000000">- Gone</changelog>
+</package>
+</otherdata>

@@ -9,6 +9,7 @@
   font-family: system-ui, sans-serif;
   color: var(--text);
   line-height: 1.5;
+  --radius: 10px;
 }
 
 /* Follows the light or dark setting of the operating system. */
@@ -32,20 +33,23 @@ a { color: var(--accent); }
 
 .search { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .search input[type=search] { flex: 1 1 20rem; }
-.search input, .search select { font: inherit; padding: 0.5rem 0.75rem; border: 1px solid var(--line); border-radius: 6px; }
+.search input, .search select { font: inherit; padding: 0.5rem 0.75rem; border: 1px solid var(--line); border-radius: var(--radius); }
+/* Canvas is the page background of the color scheme: white in light mode. */
+.search select { padding: 0.6rem 0.75rem; background-color: Canvas; color: var(--text); }
 
 .top h1 { display: flex; align-items: center; gap: 0.6rem; }
 .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.5rem 1.5rem; }
 
-/* A search input inside a box with a search icon, and a clear button while the input has text. */
+/* A search input inside a box with a search icon, the count of the results, and a clear button while the input has text. */
 .search-field { flex: 1 1 20rem; display: flex; align-items: center; gap: 0.5rem; padding: 0 0.25rem 0 0.75rem;
-  border: 1px solid var(--line); border-radius: 6px; color: var(--muted); }
+  border: 1px solid var(--line); border-radius: var(--radius); color: var(--muted); }
 .search-field:focus-within { outline: 2px solid var(--accent); outline-offset: -1px; }
 .search .search-field input { flex: 1; min-width: 0; padding: 0.5rem 0; border: 0; outline: none; background: none; color: var(--text); }
 .search-field input::-webkit-search-cancel-button { -webkit-appearance: none; }
 .search-field .clear { display: flex; padding: 0.35rem; border: 0; border-radius: 4px; background: none; color: inherit; cursor: pointer; }
 .search-field .clear:hover { color: var(--text); }
-.search-field input:placeholder-shown + .clear { visibility: hidden; }
+.search-field .count { font-size: 0.85rem; white-space: nowrap; }
+.search-field input:placeholder-shown ~ .clear { visibility: hidden; }
 
 .icon { flex-shrink: 0; vertical-align: -0.15em; }
 a > .icon:first-child { margin-right: 0.3em; }
@@ -57,17 +61,19 @@ a > .icon:first-child { margin-right: 0.3em; }
 .packages > li { border-bottom: 1px solid var(--line); padding: 0.75rem 0; }
 .packages h3 { margin: 0; font-size: 1.1rem; }
 .packages p { margin: 0.25rem 0; }
-.result-list { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--line); }
-.result-list > li { border-bottom: 1px solid var(--line); }
-.result-list a { display: block; padding: 0.6rem 0.75rem; color: inherit; text-decoration: none; }
+.result-list { list-style: none; padding: 0; margin: 0; }
+.result-list a { display: block; padding: 0.6rem 0.75rem; color: inherit; text-decoration: none; border-radius: var(--radius); }
 .result-list a:hover { background: color-mix(in srgb, var(--accent) 6%, transparent); }
 .result-list a[aria-current] { background: color-mix(in srgb, var(--accent) 14%, transparent); }
 .result-list span { display: block; font-size: 0.9rem; }
-mark { background: #fbe38e; color: var(--text); border-radius: 2px; }
-@media (prefers-color-scheme: dark) { mark { background: #6b5a14; } }
+/* The search words in bold, the rest of a result name in medium weight. */
+mark { background: none; color: inherit; font-weight: 700; }
+.result-list strong { font-weight: 500; }
 .detail h2 { margin: 0; font-size: 1.8rem; }
-.detail h2 a { color: inherit; }
+.detail h2 a { text-decoration: none; }
 .detail .facts { margin: 1.5rem 0; }
+.install-on { align-items: center; margin: 1.5rem 0 0.5rem; }
+.detail .install-on h3 { margin: 0; }
 .site { max-width: 64rem; margin: 0 auto; padding: 1rem 1rem 0; font-weight: 600; }
 .site a { text-decoration: none; }
 .summary { font-size: 1.15rem; }
@@ -76,15 +82,16 @@ mark { background: #fbe38e; color: var(--text); border-radius: 2px; }
 .facts dd { margin: 0; }
 .facts .error { color: var(--error); font-size: 0.85rem; }
 .pagination { display: flex; gap: 1rem; align-items: center; }
-.download { display: inline-flex; align-items: center; gap: 0.25rem; vertical-align: -0.15em; }
 .commands { position: relative; }
-.commands pre { margin: 0; overflow-x: auto; padding: 0.75rem 3.5rem 0.75rem 1rem; border: 1px solid var(--line); border-radius: 6px; }
-.commands button { position: absolute; top: 0.4rem; right: 0.4rem; display: flex; padding: 0.4rem;
-  color: var(--muted); background: none; border: 1px solid var(--line); border-radius: 6px; cursor: pointer; }
-.commands button:hover { color: var(--text); }
+/* A light tint of the text color: gray in light and in dark mode. */
+.commands pre { margin: 0; overflow-x: auto; padding: 1rem 3.5rem 1rem 1rem; border: 1px solid var(--line); border-radius: var(--radius);
+  background: color-mix(in srgb, var(--text) 5%, transparent); font-size: 0.95rem; }
+/* The copy button is the main action of the detail pane. Canvas is the page background of the color scheme. */
+.commands button { position: absolute; top: 50%; translate: 0 -50%; right: 0.4rem; display: flex; padding: 0.4rem;
+  color: Canvas; background: var(--accent); border: 1px solid var(--accent); border-radius: calc(var(--radius) - 2px); cursor: pointer; }
+.commands button:hover { background: color-mix(in srgb, var(--accent) 80%, var(--text)); }
 /* After a copy, a check mark pops in for the copy icon. */
 .copy .icon-check, .copy[data-state=copied] .icon-copy { display: none; }
-.copy[data-state=copied] { color: var(--accent); border-color: var(--accent); }
 .copy[data-state=copied] .icon-check { display: block; animation: pop 0.35s ease-out; }
 @keyframes pop {
   from { transform: scale(0.3); opacity: 0; }
@@ -98,21 +105,47 @@ mark { background: #fbe38e; color: var(--text); border-radius: 2px; }
 .repo-group h3 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.75rem; }
 .repo-group h3 .muted { font-size: 0.85rem; font-weight: normal; }
 .repo-group h3 a { color: inherit; text-decoration: none; }
-.repo-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 8px; }
+.repo-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: var(--radius); }
 .repo-list > li { padding: 0.6rem 1rem; }
 .repo-list > li + li { border-top: 1px solid var(--line); }
 .repo-line { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .repo-name { font-weight: 600; text-decoration: none; }
 .repo-meta { color: var(--muted); font-size: 0.85rem; }
-.repo-meta .download { margin-right: 0.6rem; gap: 0.1rem; }
+.repo-meta .download { margin-right: 0.6rem; }
+/* One line: the file name gets an ellipsis, the size stays whole. min-width: 0 lets the grid cell and the link shrink. */
+.download-row { display: flex; align-items: baseline; gap: 0.4em; min-width: 0; }
+.download-row .download { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.download-row .size { flex-shrink: 0; white-space: nowrap; }
 .older summary { cursor: pointer; color: var(--muted); font-size: 0.85rem; margin-top: 0.25rem; }
 .older ul { list-style: none; margin: 0.25rem 0 0; padding: 0 0 0 1rem; border-left: 2px solid var(--line); }
 .older li { padding: 0.2rem 0; }
 .repo-list .error { color: var(--error); font-size: 0.85rem; overflow-wrap: anywhere; }
 
-/* A pill in the color of the status, on a light tint of the same color. */
-.status { display: inline-block; font-size: 0.8rem; font-weight: 600; line-height: 1.6; padding: 0 0.6rem; border-radius: 999px;
+/* A pill in the color of the status or tier, on a light tint of the same color. */
+.status, .badge { display: inline-block; font-size: 0.8rem; font-weight: 600; line-height: 1.6; padding: 0 0.6rem; border-radius: 999px;
   white-space: nowrap; background: color-mix(in srgb, currentColor 12%, transparent); }
 .status.ok { color: var(--accent); }
 .status.needs-sync, .status.syncing, .status.new, .status.end-of-life { color: var(--warn); }
 .status.failed, .status.unknown { color: var(--error); }
+.badge { color: var(--muted); font-weight: normal; vertical-align: middle; }
+.badge.official { color: var(--accent); }
+.badge.devel { color: var(--warn); }
+.badge.third-party { color: var(--error); }
+h1 .badge { font-size: 0.9rem; }
+.size { color: var(--muted); font-size: 0.85rem; }
+
+/* Changelog and advisories in the detail pane, closed by default. */
+/* Rows between lines, with a chevron that turns down when the row is open. */
+.more { border-top: 1px solid var(--line); }
+.more:last-child { border-bottom: 1px solid var(--line); }
+.more summary { display: flex; align-items: center; gap: 0.4rem; padding: 1rem 0; cursor: pointer; font-weight: 600; list-style: none; }
+.more summary::-webkit-details-marker { display: none; }
+.more summary .muted { font-weight: normal; }
+.more summary::after { content: ""; margin-left: auto; margin-right: 0.3rem; width: 0.45rem; height: 0.45rem;
+  border: solid currentColor; border-width: 0 1.5px 1.5px 0; rotate: -45deg; transition: rotate 0.15s; }
+.more[open] summary::after { rotate: 45deg; }
+.more[open] { padding-bottom: 0.5rem; }
+.detail .size::before { content: "· "; }
+.more .entry { padding: 0.5rem 0; border-bottom: 1px solid var(--line); }
+.more .entry p { margin: 0.25rem 0; }
+.more pre { margin: 0.25rem 0 0; white-space: pre-wrap; font-size: 0.85rem; }

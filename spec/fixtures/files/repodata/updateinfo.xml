@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<updates>
+  <update from="maint-coord@suse.de" status="stable" type="security" version="1">
+    <id>openSUSE-SU-2026:0001-1</id>
+    <title>Security update for vim</title>
+    <severity>important</severity>
+    <release>openSUSE Tumbleweed</release>
+    <issued date="1700000500"/>
+    <references>
+      <reference href="https://www.suse.com/security/cve/CVE-2026-0001/" id="CVE-2026-0001" title="CVE-2026-0001" type="cve"/>
+      <reference href="https://bugzilla.suse.com/show_bug.cgi?id=1200001" id="1200001" title="vim crashes" type="bugzilla"/>
+    </references>
+    <description>
+This update for vim fixes a crash.
+</description>
+    <pkglist>
+      <collection>
+        <package name="vim" epoch="0" version="9.1.2" release="1.1" arch="x86_64" src="x86_64/vim-9.1.2-1.1.x86_64.rpm">
+          <filename>vim-9.1.2-1.1.x86_64.rpm</filename>
+        </package>
+        <package name="vim-debuginfo" epoch="0" version="9.1.2" release="1.1" arch="x86_64" src="x86_64/vim-debuginfo-9.1.2-1.1.x86_64.rpm">
+          <filename>vim-debuginfo-9.1.2-1.1.x86_64.rpm</filename>
+        </package>
+        <package name="vim" epoch="0" version="9.1.2" release="1.1" arch="src" src="src/vim-9.1.2-1.1.src.rpm">
+          <filename>vim-9.1.2-1.1.src.rpm</filename>
+        </package>
+      </collection>
+    </pkglist>
+  </update>
+  <update from="maint-coord@suse.de" status="stable" type="recommended" version="1">
+    <id>openSUSE-2026-2</id>
+    <title>Recommended update for vim-data</title>
+    <release>openSUSE Tumbleweed</release>
+    <issued date="2026-01-01 10:00:00"/>
+    <references/>
+    <description>Rebuild.</description>
+    <pkglist>
+      <collection>
+        <package name="vim-data" epoch="0" version="9.1.2" release="1.1" arch="noarch" src="noarch/vim-data-9.1.2-1.1.noarch.rpm">
+          <filename>vim-data-9.1.2-1.1.noarch.rpm</filename>
+        </package>
+      </collection>
+    </pkglist>
+  </update>
+</updates>

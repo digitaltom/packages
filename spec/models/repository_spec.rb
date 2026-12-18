@@ -1,6 +1,24 @@
 require "rails_helper"
 
 RSpec.describe Repository do
+  it "reads the details of its signing key, if it has a readable one" do
+    expect(described_class.new(signing_key: file_fixture("keys/opensuse.asc").read).signing_key_details.user_id).to start_with("openSUSE")
+    expect(described_class.new(signing_key: "garbage").signing_key_details).to be_nil
+    expect(described_class.new.signing_key_details).to be_nil
+  end
+
+  it "deletes its changelogs and advisories with it" do
+    repository = described_class.create!(key: "tw", distribution: distribution("tumbleweed"), project: "openSUSE:Factory", name: "oss", base_url: "x")
+    Changelog.create!(repo: "tw", source_rpm: "vim-1-1.src.rpm")
+    Changelog.create!(repo: "other", source_rpm: "vim-1-1.src.rpm")
+    Advisory.create!(repo: "tw", advisory_id: "a")
+
+    repository.destroy
+
+    expect(Changelog.pluck(:repo)).to eq([ "other" ])
+    expect(Advisory.count).to eq(0)
+  end
+
   describe "#sync_status" do
     let(:repository) { described_class.new(status: "ok", repomd_checksum: "a") }
 

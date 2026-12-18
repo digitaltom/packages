@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<susedata xmlns="http://linux.duke.edu/metadata/susedata" packages="2">
+  <package name="vim" arch="x86_64" pkgid="p2">
+    <version epoch="0" ver="9.1.2" rel="1.1"/>
+    <keyword>support_l3</keyword>
+    <diskusage>
+      <dirs>
+        <dir name="/usr/bin/" size="3000" count="1"/>
+      </dirs>
+    </diskusage>
+  </package>
+  <package name="vim-data" arch="noarch" pkgid="p4">
+    <version epoch="0" ver="9.1.2" rel="1.1"/>
+  </package>
+</susedata>

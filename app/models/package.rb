@@ -11,7 +11,15 @@ class Package
   field :description, type: String
   field :license, type: String
   field :url, type: String
-  # Priority of the repository that supplied summary, description, license and url.
+  # RPM group, such as Productivity/Editors/Vi.
+  field :group, type: String
+  # From susedata.xml. Only the SLE repositories have keywords, such as support_l3.
+  field :keywords, type: Array
+  # AppStream data of an application, from appdata.xml: { "id", "name",
+  # "summary", "description" (HTML), "categories", "keywords", "screenshots"
+  # (image URLs), "icon" (Base64 PNG, 64 by 64 pixels) }. Each key only if the data has it.
+  field :app, type: Hash
+  # Priority of the repository that supplied the metadata above.
   field :metadata_priority, type: Integer
 
   embeds_many :builds

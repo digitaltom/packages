@@ -1,20 +1,29 @@
 module ApplicationHelper
-  # The newest of some builds, or nil.
-  def newest_build(builds) = builds.max_by { it.build_time || Time.at(0) }
+  # The build that a system installs, or nil: the newest official build,
+  # because every system has the official repositories. Without one, the
+  # newest build of the devel and third-party repositories.
+  def preferred_build(builds) = builds.max_by { [ it.tier == "official" ? 1 : 0, it.build_time || Time.at(0) ] }
 
-  # A link to the RPM file of a build: the text, by default the file name, and
-  # a download icon. Nothing if the build has no file path or its repository is gone.
+  # The number of packages that a search found, or nil before the first search.
+  def result_count(result) = (pluralize(number_with_delimiter(result.total), "package") if result)
+
+  # A link to the RPM file of a build, with the text, by default the file name,
+  # and the size of the file after it. Nothing if the build has no file path
+  # or its repository is gone.
   def download_link(build, repository, text: nil)
     url = build.download_url(repository) or return
     file = File.basename(url)
-    link_to url, class: "download", title: "Download #{file}", "aria-label": "Download #{file}", data: { turbo_frame: "_top" } do
-      safe_join([ text || file, icon(:download) ])
-    end
+    link = link_to text || file, url, class: "download", title: "Download #{file}", "aria-label": "Download #{file}", data: { turbo_frame: "_top" }
+    build.package_size ? safe_join([ link, tag.span(number_to_human_size(build.package_size), class: "size") ], " ") : link
+  end
+
+  # The tier of a repository (official, devel or third-party) as a badge.
+  def tier_badge(tier)
+    tag.span(tier, class: "badge #{tier}") if tier.present?
   end
 
   # The inner SVG markup of each icon, drawn on 16 by 16 pixels.
   ICONS = {
-    download: '<path d="M8 2v8M4.5 6.5 8 10l3.5-3.5M2.5 13.5h11"/>',
     repository: '<ellipse cx="8" cy="3.5" rx="5.5" ry="2"/><path d="M2.5 3.5v9c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2v-9M2.5 8c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2"/>',
     distribution: '<circle cx="8" cy="8" r="6"/><circle cx="8" cy="8" r="1.5"/>',
     search: '<circle cx="7" cy="7" r="4.5"/><path d="m14 14-3.5-3.5"/>',
@@ -50,14 +59,14 @@ module ApplicationHelper
   end
 
   # The zypper command that installs a package from builds of one
-  # distribution and architecture. If only devel repositories have them, it
-  # first adds the devel repository of the newest build, which the system
-  # does not have. repositories: { key => Repository }.
+  # distribution and architecture. If only devel or third-party repositories
+  # have them, it first adds the repository of the newest build, which the
+  # system does not have. repositories: { key => Repository }.
   def install_command(name, builds, repositories)
     install = "sudo zypper install #{Shellwords.escape(name)}"
     return install if builds.any? { it.tier == "official" }
 
-    repository = repositories[newest_build(builds.select { it.tier == "devel" })&.repo] or return install
+    repository = repositories[preferred_build(builds)&.repo] or return install
     "#{addrepo_command(repository)}\n#{install}"
   end
 
