@@ -1,8 +1,7 @@
 # Imports the packages of one repository into the catalog.
 #
-# The import reads the whole primary.xml, susedata.xml and appdata.xml before
-# it writes the packages, so a failed download or a broken file leaves them as
-# they were. It keeps every build (version and architecture) of each package,
+# The import reads the whole primary.xml and appdata.xml before it writes the
+# packages, so a failed download or a broken file leaves them as they were. It keeps every build (version and architecture) of each package,
 # in memory. A repository such as
 # Leap 16.0 oss keeps its old updates, so it has many versions of one package.
 #
@@ -10,8 +9,8 @@
 # import writes only the packages whose digest changed, because a new
 # Tumbleweed snapshot changes only a part of its packages.
 #
-# The other metadata files of the repository add keywords (susedata.xml) and
-# AppStream data (appdata.xml with its icons) to the packages, changelogs
+# The other metadata files of the repository add AppStream data (appdata.xml
+# with its icons) to the packages, changelogs
 # (other.xml) to the Changelog collection, and advisories (updateinfo.xml) to
 # the Advisory collection. The import downloads each file completely and makes
 # sure that its checksum matches before it reads the file.
@@ -21,7 +20,7 @@ class RepositoryImport
   # Seconds between two progress messages.
   PROGRESS_INTERVAL = 2
   # The package fields that come from the repository with the highest priority.
-  METADATA = %i[name summary description license url group keywords app].freeze
+  METADATA = %i[name summary description license url group app].freeze
   # The build fields from primary.xml that the catalog stores.
   BUILD_FIELDS = %i[name arch epoch version release build_time location checksum checksum_type source_rpm vendor
     package_size installed_size files].freeze
@@ -175,17 +174,15 @@ class RepositoryImport
     packages
   end
 
-  # Adds the keywords of susedata.xml and the AppStream data of appdata.xml,
-  # with its icon, to the metadata of each package. A repository without one
-  # of these files, such as an update repository, adds no key, so its packages
-  # keep the values of the other repositories. See #upsert.
+  # Adds the AppStream data of appdata.xml, with its icon, to the metadata of
+  # each package. A repository without appdata.xml, such as an update
+  # repository, adds no key, so its packages keep the values of the other
+  # repositories. See #upsert.
   def add_package_data(repomd, packages)
-    keywords = fetch(repomd, "susedata") { Repodata.keywords(it) }
     apps = fetch(repomd, "appdata") { Repodata.apps(it) }
     icons = (fetch(repomd, "appdata-icons") { Repodata.icons(it) } if apps&.any?) || {}
     packages.each_value do |entry|
       metadata = entry[:metadata]
-      metadata[:keywords] = keywords[metadata[:checksum]] if keywords
       metadata[:app] = apps[metadata[:name]]&.then { |app| app.merge("icon" => icons[app["icon"]]).compact } if apps
     end
   end

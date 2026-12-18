@@ -13,8 +13,6 @@ class Package
   field :url, type: String
   # RPM group, such as Productivity/Editors/Vi.
   field :group, type: String
-  # From susedata.xml. Only the SLE repositories have keywords, such as support_l3.
-  field :keywords, type: Array
   # AppStream data of an application, from appdata.xml: { "id", "name",
   # "summary", "description" (HTML), "categories", "keywords", "screenshots"
   # (image URLs), "icon" (Base64 PNG, 64 by 64 pixels) }. Each key only if the data has it.

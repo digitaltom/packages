@@ -55,16 +55,15 @@ RSpec.describe RepositoryImport do
     expect(Package.find_by(name_key: "vim-data").builds.first).to have_attributes(source_rpm: "vim-9.1.2-1.1.src.rpm", files: [])
   end
 
-  it "adds the keywords and the AppStream data with its icon to the packages" do
-    stub_repodata("primary.xml", files: fixtures("susedata", "appdata").merge("appdata-icons" => icons_tar("64x64/org.vim.Vim.png" => "png")))
+  it "adds the AppStream data with its icon to the packages" do
+    stub_repodata("primary.xml", files: fixtures("appdata").merge("appdata-icons" => icons_tar("64x64/org.vim.Vim.png" => "png")))
 
     described_class.new(repository).call
 
     vim = Package.find_by(name_key: "vim")
-    expect(vim.keywords).to eq([ "support_l3" ])
     expect(vim.app).to include("id" => "org.vim.Vim", "summary" => "The ubiquitous text editor", "icon" => "cG5n")
     expect(Package.find_by(name_key: "python3.13-dollar").app).to eq("id" => "org.example.Dollar", "name" => "Dollar")
-    expect(Package.find_by(name_key: "vim-data")).to have_attributes(keywords: nil, app: nil)
+    expect(Package.find_by(name_key: "vim-data")).to have_attributes(app: nil)
   end
 
   it "keeps the AppStream data of a package when a repository without it imports the package" do

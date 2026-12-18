@@ -15,9 +15,9 @@ module Repodata
   end
   DataFile = Data.define(:href, :checksum_type, :checksum, :size)
 
-  # primary: packages and builds. other: changelogs. susedata: keywords.
+  # primary: packages and builds. other: changelogs.
   # appdata and appdata-icons: AppStream data of applications. updateinfo: advisories.
-  TYPES = %w[primary other susedata appdata appdata-icons updateinfo].freeze
+  TYPES = %w[primary other appdata appdata-icons updateinfo].freeze
 
   # Source packages, and debug packages, which some repositories such as
   # Packman list with the others. The catalog does not index them.
@@ -126,14 +126,6 @@ module Repodata
       entries = package.xpath("changelog").map { { "author" => it["author"], "date" => Time.at(it["date"].to_i).utc, "text" => it.text } }
       # other.xml lists the entries oldest first. Entries of one day keep their order reversed, because sort_by is not stable.
       yield package["pkgid"], entries.each_with_index.sort_by { |entry, i| [ -entry["date"].to_i, -i ] }.map(&:first)
-    end
-  end
-
-  # { pkgid => [ keyword ] } of the packages with keywords in a susedata.xml.
-  def keywords(io)
-    each_element(io, "package").each_with_object({}) do |package, keywords|
-      words = package.xpath("keyword").map(&:text)
-      keywords[package["pkgid"]] = words if words.any?
     end
   end
 

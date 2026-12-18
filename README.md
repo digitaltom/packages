@@ -38,10 +38,10 @@ To list the devel projects of the packages in openSUSE:Factory, run `bin/rails o
 1. The import downloads `repodata/repomd.xml`. If its checksum did not change since the last successful import, the import stops.
 2. The import downloads `primary.xml` and reads it during the download. When the download ends, the import makes sure that the checksum matches `repomd.xml`.
 3. The import keeps every build of each package: each version and each architecture. It skips source packages. Before it parses, it removes the lines with dependencies, which the catalog does not use. Some repositories, such as Leap 16.0 oss, keep their old updates, so a package can have many versions.
-4. If the repository publishes them, the import downloads `susedata.xml` (keywords), `appdata.xml` (AppStream data of applications) and `appdata-icons.tar.gz`, and adds their data to the packages. It downloads each file completely and makes sure that its checksum matches before it reads the file.
+4. If the repository publishes them, the import downloads `appdata.xml` (AppStream data of applications) and `appdata-icons.tar.gz`, and adds their data to the packages. It downloads each file completely and makes sure that its checksum matches before it reads the file.
 5. The import compares a digest of each package with the digest that the catalog stores for this repository. It writes only the new and changed packages. Each write replaces the builds of this repository in that package document.
 6. The import removes the builds of packages that the repository no longer contains, and deletes packages that have no builds left.
-7. The import stores the changelog of each source RPM from `other.xml` in the `changelogs` collection. All binary packages of one source RPM share its changelog. The import downloads `other.xml` only when the repository has new source RPMs.
+7. The import stores the changelog of each source RPM from `other.xml` in the `changelogs` collection. All binary packages of one source RPM share its changelog. If the repository has no new source RPMs, the import does not download `other.xml`.
 8. The import replaces the advisories of the repository with those of `updateinfo.xml`, in the `advisories` collection. Only update repositories publish this file.
 
 If steps 7 or 8 fail, the packages are already written. The repository then has the status failed, and the next sync imports it again.
@@ -53,13 +53,12 @@ The repository data that the catalog stores:
 | Source RPM, vendor, checksum, package size, installed size | `primary.xml` | Each build |
 | Files in `/etc` and in bin directories | `primary.xml` | Each build |
 | RPM group | `primary.xml` | Package |
-| Keywords | `susedata.xml`. Only the SLE BCI repositories have them, as support levels such as `support_l3`. | Package |
 | AppStream name, summary, description, categories, keywords, screenshots, icon | `appdata.xml`, `appdata-icons.tar.gz` | Package |
 | Changelog, about the 20 newest entries | `other.xml` | `changelogs` collection |
 | Advisories with CVEs, bug references and severity | `updateinfo.xml` | `advisories` collection |
 | Signing key, with its fingerprint and expiry on the repository page | `repomd.xml.key` | Repository |
 
-The repository with the highest priority supplies the package data, as it supplies the summary. A repository without AppStream data or keywords, such as an update repository, keeps those of the other repositories.
+The repository with the highest priority supplies the package data, as it supplies the summary. A repository without AppStream data, such as an update repository, keeps those of the other repositories.
 
 After an update that stores new data, run `FORCE=1 bin/rails catalog:sync` once. Without it, the catalog reads the new data only from repositories that change.
 

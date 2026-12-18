@@ -239,12 +239,6 @@ RSpec.describe Repodata do
     end
   end
 
-  describe ".keywords" do
-    it "returns the keywords of the packages that have some" do
-      expect(read_fixture("susedata.xml") { described_class.keywords(it) }).to eq("p2" => [ "support_l3" ])
-    end
-  end
-
   describe ".apps" do
     it "returns the English AppStream data of the first component of each package" do
       apps = read_fixture("appdata.xml") { described_class.apps(it) }
