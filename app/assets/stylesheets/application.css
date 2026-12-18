@@ -34,12 +34,39 @@ a { color: var(--accent); }
 .search input[type=search] { flex: 1 1 20rem; }
 .search input, .search select { font: inherit; padding: 0.5rem 0.75rem; border: 1px solid var(--line); border-radius: 6px; }
 
+.top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.5rem 1.5rem; }
+
+/* A search input inside a box with a search icon, and a clear button while the input has text. */
+.search-field { flex: 1 1 20rem; display: flex; align-items: center; gap: 0.5rem; padding: 0 0.25rem 0 0.75rem;
+  border: 1px solid var(--line); border-radius: 6px; color: var(--muted); }
+.search-field:focus-within { outline: 2px solid var(--accent); outline-offset: -1px; }
+.search .search-field input { flex: 1; min-width: 0; padding: 0.5rem 0; border: 0; outline: none; background: none; color: var(--text); }
+.search-field input::-webkit-search-cancel-button { -webkit-appearance: none; }
+.search-field .clear { display: flex; padding: 0.35rem; border: 0; border-radius: 4px; background: none; color: inherit; cursor: pointer; }
+.search-field .clear:hover { color: var(--text); }
+.search-field input:placeholder-shown + .clear { visibility: hidden; }
+
+.icon { flex-shrink: 0; vertical-align: -0.15em; }
+a > .icon:first-child { margin-right: 0.3em; }
+
+/* The search results: a list of packages beside the detail of the selected one. Stacked on narrow screens. */
+.split { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 2rem; margin-top: 1rem; }
+@media (max-width: 48rem) { .split { grid-template-columns: minmax(0, 1fr); } }
 .packages { list-style: none; padding: 0; }
 .packages > li { border-bottom: 1px solid var(--line); padding: 0.75rem 0; }
 .packages h3 { margin: 0; font-size: 1.1rem; }
 .packages p { margin: 0.25rem 0; }
-.versions { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; font-size: 0.9rem; }
-.distro { color: var(--muted); margin-right: 0.25rem; }
+.result-list { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--line); }
+.result-list > li { border-bottom: 1px solid var(--line); }
+.result-list a { display: block; padding: 0.6rem 0.75rem; color: inherit; text-decoration: none; }
+.result-list a:hover { background: color-mix(in srgb, var(--accent) 6%, transparent); }
+.result-list a[aria-current] { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.result-list span { display: block; font-size: 0.9rem; }
+mark { background: #fbe38e; color: var(--text); border-radius: 2px; }
+@media (prefers-color-scheme: dark) { mark { background: #6b5a14; } }
+.detail h2 { margin: 0; font-size: 1.8rem; }
+.detail h2 a { color: inherit; }
+.detail .facts { margin: 1.5rem 0; }
 .site { max-width: 64rem; margin: 0 auto; padding: 1rem 1rem 0; font-weight: 600; }
 .site a { text-decoration: none; }
 .summary { font-size: 1.15rem; }
@@ -48,14 +75,26 @@ a { color: var(--accent); }
 .facts dd { margin: 0; }
 .facts .error { color: var(--error); font-size: 0.85rem; }
 .pagination { display: flex; gap: 1rem; align-items: center; }
-.download { display: inline-flex; margin-left: 0.25rem; vertical-align: -0.15em; }
+.download { display: inline-flex; align-items: center; gap: 0.25rem; vertical-align: -0.15em; }
 .commands { position: relative; }
-.commands pre { margin: 0; overflow-x: auto; padding: 0.75rem 7rem 0.75rem 1rem; border: 1px solid var(--line); border-radius: 6px; }
-.commands button { position: absolute; top: 0.5rem; right: 0.5rem; font: inherit; font-size: 0.85rem; padding: 0.2rem 0.6rem;
-  color: inherit; background: none; border: 1px solid var(--line); border-radius: 6px; cursor: pointer; }
+.commands pre { margin: 0; overflow-x: auto; padding: 0.75rem 3.5rem 0.75rem 1rem; border: 1px solid var(--line); border-radius: 6px; }
+.commands button { position: absolute; top: 0.4rem; right: 0.4rem; display: flex; padding: 0.4rem;
+  color: var(--muted); background: none; border: 1px solid var(--line); border-radius: 6px; cursor: pointer; }
+.commands button:hover { color: var(--text); }
+/* After a copy, a check mark pops in for the copy icon. */
+.copy .icon-check, .copy[data-state=copied] .icon-copy { display: none; }
+.copy[data-state=copied] { color: var(--accent); border-color: var(--accent); }
+.copy[data-state=copied] .icon-check { display: block; animation: pop 0.35s ease-out; }
+@keyframes pop {
+  from { transform: scale(0.3); opacity: 0; }
+  60% { transform: scale(1.3); opacity: 1; }
+  to { transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) { .copy .icon { animation: none; } }
 
 
-.repo-group h3 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.75rem; font-size: 1rem; margin: 1.5rem 0 0.5rem; }
+.repo-group h3, .detail h3 { font-size: 1rem; margin: 1.5rem 0 0.5rem; }
+.repo-group h3 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.75rem; }
 .repo-group h3 .muted { font-size: 0.85rem; font-weight: normal; }
 .repo-group h3 a { color: inherit; text-decoration: none; }
 .repo-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 8px; }
@@ -64,7 +103,7 @@ a { color: var(--accent); }
 .repo-line { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .repo-name { font-weight: 600; text-decoration: none; }
 .repo-meta { color: var(--muted); font-size: 0.85rem; }
-.repo-meta .download { margin: 0 0.6rem 0 0; gap: 0.1rem; align-items: center; }
+.repo-meta .download { margin-right: 0.6rem; gap: 0.1rem; }
 .older summary { cursor: pointer; color: var(--muted); font-size: 0.85rem; margin-top: 0.25rem; }
 .older ul { list-style: none; margin: 0.25rem 0 0; padding: 0 0 0 1rem; border-left: 2px solid var(--line); }
 .older li { padding: 0.2rem 0; }

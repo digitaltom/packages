@@ -1,0 +1,6 @@
+-# Shell commands with a button that copies them. The button shows a check mark when the copy worked.
+.commands{ data: { controller: "clipboard" } }
+  %button.copy{ type: "button", title: "Copy", "aria-label": "Copy", data: { action: "clipboard#copy", clipboard_target: "button" } }
+    = icon(:copy)
+    = icon(:check)
+  %pre{ data: { clipboard_target: "source" } }= command

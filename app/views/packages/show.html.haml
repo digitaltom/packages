@@ -28,14 +28,14 @@
         - distribution = @distributions[distro]
         %section.repo-group
           %h3
-            = distribution ? link_to(distribution.name, distribution) : distro
+            = distribution ? icon_link(:distribution, distribution.name, distribution) : distro
             = support_tag(distribution) if distribution
           %ul.repo-list
             - repositories.each do |repo, versions|
               %li
                 .repo-line
                   %strong= versions.first.first.version_release
-                  = link_to repo, repository_path(repo), class: "muted"
+                  = icon_link :repository, repo, repository_path(repo), class: "muted"
                 = render "builds", builds: versions.first
                 - if versions.size > 1
                   %details.older

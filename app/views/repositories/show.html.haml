@@ -5,7 +5,7 @@
   %dl.facts
     %dt Distribution
     %dd
-      = link_to @repository.distribution.name, @repository.distribution
+      = icon_link :distribution, @repository.distribution.name, @repository.distribution
       = support_tag(@repository.distribution)
     %dt OBS project
     %dd
@@ -29,9 +29,7 @@
   %p
     To install packages from this repository, add it to your system with zypper.
     The refresh asks you to trust the signing key of the repository.
-  .commands{ data: { controller: "clipboard" } }
-    %button{ type: "button", data: { action: "clipboard#copy", clipboard_target: "button" } } Copy
-    %pre{ data: { clipboard_target: "source" } }= "sudo zypper addrepo --refresh #{Shellwords.escape(@repository.public_url)} #{Shellwords.escape(@repository.key)}\nsudo zypper refresh"
+  = render "shared/commands", command: "#{addrepo_command(@repository)}\nsudo zypper refresh"
 
   %h2 Packages
   = form_with url: repository_path(@repository), method: :get, class: "search", role: "search",

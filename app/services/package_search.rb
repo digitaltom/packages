@@ -10,13 +10,14 @@ class PackageSearch
   CANDIDATES = 500
 
   Result = Data.define(:packages, :total, :page, :per_page)
-  # The fields that the result pages and the API show.
+  # The fields that the API shows. The home page loads fewer.
   FIELDS = %i[name name_key summary builds].freeze
 
   attr_reader :query
 
-  def initialize(query, distro: nil, arch: nil, page: 1, per_page: PER_PAGE)
-    @query = query.to_s.strip.first(MAX_QUERY_LENGTH)
+  def initialize(query, distro: nil, arch: nil, page: 1, per_page: PER_PAGE, fields: FIELDS)
+    @fields = fields
+    @query = self.class.clean(query)
     @distro = distro.to_s.presence
     @arch = arch.to_s.presence
     @page = [ page.to_i, 1 ].max
@@ -28,9 +29,12 @@ class PackageSearch
 
     keys = ranked_keys
     page_keys = keys.slice(offset, @per_page) || []
-    by_key = Package.where(:name_key.in => page_keys).only(*FIELDS).index_by(&:name_key)
+    by_key = Package.where(:name_key.in => page_keys).only(*@fields).index_by(&:name_key)
     Result.new(packages: page_keys.filter_map { by_key[it] }, total: keys.size, page: @page, per_page: @per_page)
   end
+
+  # The query as the search uses it: without outer spaces, and cut to MAX_QUERY_LENGTH.
+  def self.clean(query) = query.to_s.strip.first(MAX_QUERY_LENGTH)
 
   def self.rank(query_key, prefix_keys, token_keys, text_keys)
     by_length = ->(key) { [ key == query_key ? 0 : 1, key.length, key ] }
@@ -43,7 +47,7 @@ class PackageSearch
     packages = Package.where(build_filter)
     # Without filters, the count comes from the collection metadata, not a scan.
     total = build_filter.empty? ? Package.estimated_count : packages.count
-    Result.new(packages: packages.order_by(name_key: 1).only(*FIELDS).skip(offset).limit(@per_page).to_a,
+    Result.new(packages: packages.order_by(name_key: 1).only(*@fields).skip(offset).limit(@per_page).to_a,
       total:, page: @page, per_page: @per_page)
   end
 
@@ -62,10 +66,11 @@ class PackageSearch
       .sort(name_key: 1).limit(CANDIDATES).map { it["name_key"] }
   end
 
+  # Packages with the same score come in the order of their names, so that each search returns the same order.
   def text_keys
     score = { "$meta" => "textScore" }
     Package.collection.find({ "$text" => { "$search" => @query } }.merge(build_filter))
-      .projection(name_key: 1, score:).sort(score:).limit(CANDIDATES).map { it["name_key"] }
+      .projection(name_key: 1, score:).sort(score:, name_key: 1).limit(CANDIDATES).map { it["name_key"] }
   end
 
   def build_filter

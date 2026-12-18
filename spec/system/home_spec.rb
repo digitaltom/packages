@@ -24,17 +24,29 @@ RSpec.describe "Home page" do
     fill_in "q", with: "vim"
 
     within("turbo-frame#results") do
-      expect(page).to have_css("h3", text: "vim")
-      expect(page).to have_css(".versions li", exact_text: "openSUSE Tumbleweed 9.1")
+      expect(page).to have_css(".detail h2", text: "vim")
+      expect(page).to have_css(".detail .facts", text: /Version\s+9.1-1.1\s+Repository\s+tumbleweed-oss/)
       expect(page).to have_no_text("nano")
     end
     expect(page).to have_current_path(/[?&]q=vim/)
 
-    click_on "vim"
+    within(".detail") { click_on "vim" }
     expect(page).to have_css("h1", text: "vim")
     expect(page).to have_css(".repo-group", text: /openSUSE Tumbleweed\s+9.1-1.1\s+tumbleweed-oss\s+released 1 day ago · x86_64/)
 
     click_on "tumbleweed-oss"
     expect(page).to have_css("h1", text: "tumbleweed-oss")
+
+    visit root_path(q: "")
+    expect(page).to have_css(".detail h2", text: "nano")
+    within(".results") { click_on "vim" }
+    expect(page).to have_css(".detail h2", text: "vim")
+    expect(page).to have_css(".results a[aria-current]", count: 1, text: "vim")
+    expect(page).to have_current_path(/[?&]pkg=vim/)
+
+    visit root_path(q: "vim")
+    click_on "Clear search"
+    expect(page).to have_field("q", with: "")
+    expect(page).to have_css(".results", text: "nano")
   end
 end

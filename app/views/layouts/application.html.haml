@@ -16,5 +16,12 @@
     = javascript_importmap_tags
   %body
     - unless current_page?(root_path)
-      %header.site= link_to "openSUSE packages", root_path
+      %header.site
+        -# Leads back to the last search, with the last search term as a breadcrumb.
+        - search = session[:search] || {}
+        = link_to root_path(search) do
+          = icon(:back)
+          openSUSE packages
+          - if search["q"].present?
+            %span.muted › “#{search["q"]}”
     = yield

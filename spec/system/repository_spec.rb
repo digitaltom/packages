@@ -12,6 +12,7 @@ RSpec.describe "Repository page" do
     click_button "Copy"
 
     expect(page).to have_button("Copied")
+    expect(page).to have_css(".copy .icon-check")
     expect(page.evaluate_script("window.copied"))
       .to eq("sudo zypper addrepo --refresh https://mirror.example.org/tw tumbleweed-oss\nsudo zypper refresh")
     expect(page).to have_button("Copy", wait: 3)

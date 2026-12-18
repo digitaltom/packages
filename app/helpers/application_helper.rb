@@ -1,28 +1,65 @@
 module ApplicationHelper
-  # [ [ distribution, newest build ] ] of a package, in the order of the
-  # distributions. With distro or arch, only of the matching builds.
-  def newest_versions(package, distributions, distro: nil, arch: nil)
-    builds = package.builds.select { it.matches?(distro, arch) }.group_by(&:distro)
-    distributions.filter_map do |distribution|
-      next unless builds.key?(distribution.key)
+  # The newest of some builds, or nil.
+  def newest_build(builds) = builds.max_by { it.build_time || Time.at(0) }
 
-      [ distribution, builds[distribution.key].max_by { it.build_time || Time.at(0) } ]
-    end
-  end
-
-  # A download icon, after text if given, that links to the RPM file of a
-  # build. Nothing if the build has no file path or its repository is gone.
+  # A link to the RPM file of a build: the text, by default the file name, and
+  # a download icon. Nothing if the build has no file path or its repository is gone.
   def download_link(build, repository, text: nil)
     url = build.download_url(repository) or return
-    label = "Download #{File.basename(url)}"
-    link_to url, class: "download", title: label, "aria-label": label, data: { turbo_frame: "_top" } do
-      safe_join([ text, DOWNLOAD_ICON ].compact)
+    file = File.basename(url)
+    link_to url, class: "download", title: "Download #{file}", "aria-label": "Download #{file}", data: { turbo_frame: "_top" } do
+      safe_join([ text || file, icon(:download) ])
     end
   end
 
-  DOWNLOAD_ICON = '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" ' \
-    'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v8M4.5 6.5 8 10l3.5-3.5M2.5 13.5h11"></path></svg>'
-    .html_safe.freeze
+  # The inner SVG markup of each icon, drawn on 16 by 16 pixels.
+  ICONS = {
+    download: '<path d="M8 2v8M4.5 6.5 8 10l3.5-3.5M2.5 13.5h11"/>',
+    repository: '<ellipse cx="8" cy="3.5" rx="5.5" ry="2"/><path d="M2.5 3.5v9c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2v-9M2.5 8c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2"/>',
+    distribution: '<circle cx="8" cy="8" r="6"/><circle cx="8" cy="8" r="1.5"/>',
+    search: '<circle cx="7" cy="7" r="4.5"/><path d="m14 14-3.5-3.5"/>',
+    clear: '<path d="m4 4 8 8M12 4l-8 8"/>',
+    back: '<path d="M13 8H3M7 4 3 8l4 4"/>',
+    copy: '<rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5v-2A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/>',
+    check: '<path d="m3 8.5 3 3 7-7"/>'
+  }.transform_values { it.html_safe.freeze }.freeze
+
+  # A decorative icon. Screen readers skip it.
+  def icon(name)
+    tag.svg(ICONS.fetch(name), class: "icon icon-#{name}", viewBox: "0 0 16 16", width: 16, height: 16, fill: "none", stroke: "currentColor",
+      "stroke-width": 1.5, "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": true)
+  end
+
+  # The text, escaped, with each of the words marked where it occurs, in any case.
+  def mark_words(text, words)
+    return text if words.empty?
+
+    pattern = Regexp.new("(#{words.map { Regexp.escape(it) }.join("|")})", Regexp::IGNORECASE)
+    # split puts the matches of the group at the odd indexes.
+    safe_join(text.to_s.split(pattern).each_with_index.map { |part, i| i.odd? ? tag.mark(part) : part })
+  end
+
+  # A link with an icon before its text.
+  def icon_link(name, text, url, **options)
+    link_to safe_join([ icon(name), text ]), url, **options
+  end
+
+  # The zypper commands that add a repository to a system.
+  def addrepo_command(repository)
+    "sudo zypper addrepo --refresh #{Shellwords.escape(repository.public_url)} #{Shellwords.escape(repository.key)}"
+  end
+
+  # The zypper command that installs a package from builds of one
+  # distribution and architecture. If only devel repositories have them, it
+  # first adds the devel repository of the newest build, which the system
+  # does not have. repositories: { key => Repository }.
+  def install_command(name, builds, repositories)
+    install = "sudo zypper install #{Shellwords.escape(name)}"
+    return install if builds.any? { it.tier == "official" }
+
+    repository = repositories[newest_build(builds.select { it.tier == "devel" })&.repo] or return install
+    "#{addrepo_command(repository)}\n#{install}"
+  end
 
   # The support label, as a warning pill after the end of life.
   def support_tag(distribution)

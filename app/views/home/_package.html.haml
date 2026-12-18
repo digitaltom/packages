@@ -1,0 +1,22 @@
+-# The detail pane. A click in the result list reloads only this frame.
+= turbo_frame_tag "package" do
+  - builds = @package.builds.select { it.matches?(@distro, @arch) }
+  - repositories = @package.repositories
+  %section.detail{ "aria-label": "Package" }
+    %h2= link_to mark_words(@package.name, @words), package_path(@package, distro: @distro, arch: @arch), data: { turbo_frame: "_top" }
+    %p.muted= mark_words(@package.summary, @words)
+    %h3= @distribution ? "Install on #{@distribution.name}" : "Install"
+    = render "shared/commands", command: install_command(@package.name, builds, repositories)
+    - if (build = newest_build(builds))
+      %dl.facts
+        %dt Version
+        %dd= build.version_release
+        %dt Repository
+        %dd= icon_link :repository, build.repo, repository_path(build.repo), data: { turbo_frame: "_top" }
+        - if build.build_time
+          %dt Released
+          %dd= time_tag(build.build_time)
+        - if (download = download_link(build, repositories[build.repo]))
+          %dt Download
+          %dd= download
+    %p= link_to "All distributions and architectures", package_path(@package), data: { turbo_frame: "_top" }

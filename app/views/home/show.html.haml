@@ -1,16 +1,19 @@
 - content_for :title, @query.present? ? "#{@query} - openSUSE packages" : "openSUSE packages"
 
 %main
-  %h1 openSUSE packages
+  %header.top
+    %h1 openSUSE packages
+    %nav= icon_link :distribution, "Distributions and repositories", distributions_path
 
   = form_with url: root_path, method: :get, class: "search", role: "search",
     data: { turbo_frame: "results", turbo_action: "advance", controller: "search", action: "input->search#submit" } do |form|
-    = form.search_field :q, value: @query, placeholder: "Search packages, for example vim or office",
-      autofocus: true, autocomplete: "off", "aria-label": "Search packages"
-    = form.select :distro, @distributions.map { [ it.name, it.key ] }, { include_blank: "All distributions", selected: @distro }, "aria-label": "Distribution"
-    = form.select :arch, @arches, { include_blank: "All architectures", selected: @arch }, "aria-label": "Architecture"
+    %label.search-field
+      = icon(:search)
+      = form.search_field :q, value: @query, placeholder: "Search packages, for example vim or office",
+        autofocus: true, autocomplete: "off", "aria-label": "Search packages", data: { search_target: "query" }
+      %button.clear{ type: "button", title: "Clear search", "aria-label": "Clear search", data: { action: "search#clear" } }= icon(:clear)
+    = form.select :distro, @distributions.map { [ it.name, it.key ] }, { selected: @distro }, "aria-label": "Distribution"
+    = form.select :arch, @arches, { selected: @arch }, "aria-label": "Architecture"
 
   = turbo_frame_tag "results" do
     = render "results" if @result
-
-  %p= link_to "Distributions and repositories", distributions_path
