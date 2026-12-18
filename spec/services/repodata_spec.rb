@@ -125,6 +125,21 @@ RSpec.describe Repodata do
     end
   end
 
+  describe ".request" do
+    it "yields a successful response and raises on any other" do
+      http = instance_double(Net::HTTP)
+      allow(Net::HTTP).to receive(:start).and_yield(http)
+      ok = Net::HTTPOK.new("1.1", "200", "OK")
+      allow(http).to receive(:request_get).with("/a?b=1").and_yield(ok)
+
+      expect { |block| described_class.request("https://example.org/a?b=1", &block) }.to yield_with_args(ok)
+
+      allow(http).to receive(:request_get).with("/a").and_yield(Net::HTTPNotFound.new("1.1", "404", "Not Found"))
+      expect { described_class.request("https://example.org/a") { } }
+        .to raise_error(Repodata::Error, "GET https://example.org/a returned 404")
+    end
+  end
+
   describe ".repomd" do
     it "returns the location and checksum of primary.xml" do
       body = file_fixture("repodata/repomd.xml").read

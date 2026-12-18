@@ -67,6 +67,17 @@ RSpec.describe RepositoryImport do
       "tw-oss: wrote 3 packages", "tw-oss: synced in")
   end
 
+  it "logs the memory as unknown where /proc is missing" do
+    stub_repodata("primary.xml")
+    allow(File).to receive(:read).and_call_original
+    allow(File).to receive(:read).with("/proc/self/status").and_raise(Errno::ENOENT)
+    output = StringIO.new
+
+    described_class.new(repository, logger: Logger.new(output)).call
+
+    expect(output.string).to include("synced in", "memory unknown")
+  end
+
   it "stores values that start with $ as text" do
     stub_repodata("primary.xml")
     described_class.new(repository).call
