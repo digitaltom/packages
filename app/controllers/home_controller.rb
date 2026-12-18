@@ -1,16 +1,16 @@
 class HomeController < ApplicationController
-  # Architectures in a Linux User-Agent header that openSUSE names differently.
-  CLIENT_ARCHES = { "armv7l" => "armv7hl" }.freeze
+  # The architectures that the search offers. Other RPM architectures, such as
+  # i586 in the Tumbleweed repository, are extra builds and noarch matches all.
+  ARCHES = %w[aarch64 ppc64le s390x x86_64].freeze
 
   def show
     @distributions = Distribution.ordered.to_a
-    @arches = Repository.distinct(:arches).sort
     # The search always has one distribution and one architecture: the
     # selection, else the remembered one, else a default.
     distro = remembered(:distro)
     @distribution = @distributions.find { it.key == distro } || @distributions.first
     @distro = @distribution&.key
-    @arch = [ remembered(:arch), client_arch, "x86_64" ].find { @arches.include?(it) } || @arches.first
+    @arch = [ remembered(:arch), client_arch, "x86_64" ].find { ARCHES.include?(it) }
     # The first visit lists nothing. A submitted search with an empty field lists all packages.
     return unless params.key?(:q)
 
@@ -49,7 +49,6 @@ class HomeController < ApplicationController
 
   # ponytail: Chrome reports "Linux x86_64" on every Linux machine. Read the Sec-CH-UA-Arch client hint if ARM users get the wrong default.
   def client_arch
-    arch = request.user_agent.to_s[/\bLinux (\w+)/, 1]
-    CLIENT_ARCHES.fetch(arch, arch)
+    request.user_agent.to_s[/\bLinux (\w+)/, 1]
   end
 end

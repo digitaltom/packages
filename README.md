@@ -22,6 +22,8 @@ This is a minimal version of software.opensuse.org. You can use it to search and
 
 The file `config/repositories.yml` lists the distributions and the repositories of each distribution. To add them to the database, run `bin/rails db:seed`. `bin/setup` does this for you. After you change the file, run `bin/rails db:seed` again. The task also deletes the distributions and repositories that the file no longer lists, with their builds.
 
+The file lists the OBS devel projects once, in `devel_projects`. Each distribution can list repository names in `devel_repositories`. The seed asks the download server which of these names each project publishes, and adds the first one that exists. Thus `bin/rails db:seed` needs access to downloadcontent.opensuse.org. If a request fails, the seed stops before it changes the database. If a devel project starts to build for a distribution, run `bin/rails db:seed` again to add it.
+
 Sidekiq runs `SyncRepositoriesJob` every 10 minutes. The job queues one import for each repository in the database. It does not read `config/repositories.yml`.
 
 

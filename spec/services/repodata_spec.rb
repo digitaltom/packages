@@ -140,6 +140,21 @@ RSpec.describe Repodata do
     end
   end
 
+  describe ".exist?" do
+    it "is true for a successful answer, false for 404, and raises on any other" do
+      http = instance_double(Net::HTTP)
+      allow(Net::HTTP).to receive(:start).with("example.org", 443, use_ssl: true, open_timeout: 15, read_timeout: 30).and_yield(http)
+      allow(http).to receive(:request_head).with("/ok").and_return(Net::HTTPOK.new("1.1", "200", "OK"))
+      allow(http).to receive(:request_head).with("/missing").and_return(Net::HTTPNotFound.new("1.1", "404", "Not Found"))
+      allow(http).to receive(:request_head).with("/down").and_return(Net::HTTPServiceUnavailable.new("1.1", "503", "Unavailable"))
+
+      expect(described_class.exist?("https://example.org/ok")).to be(true)
+      expect(described_class.exist?("https://example.org/missing")).to be(false)
+      expect { described_class.exist?("https://example.org/down") }
+        .to raise_error(Repodata::Error, "HEAD https://example.org/down returned 503")
+    end
+  end
+
   describe ".repomd" do
     it "returns the location and checksum of primary.xml" do
       body = file_fixture("repodata/repomd.xml").read

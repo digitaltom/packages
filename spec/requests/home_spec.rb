@@ -17,6 +17,8 @@ RSpec.describe "Home page" do
 
     get root_path(distro: "", arch: "")
 
+    expect(response.body).to match(%r{Search across\s*<a href="/distributions">2 distributions</a>\s*and 1 repository})
+    expect(response.body.scan(/<option[^>]*value="([^"]+)">\1</).flatten).to eq(%w[aarch64 ppc64le s390x x86_64])
     expect(response.body).not_to include("All distributions", "All architectures")
     expect(response.body).to include('<option selected="selected" value="tumbleweed">', '<option selected="selected" value="x86_64">')
   end

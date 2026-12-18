@@ -189,6 +189,19 @@ module Repodata
     end
   end
 
+  # True if url exists, false if the server answers 404. Raises on any other
+  # answer, so that a server failure does not look like a missing file.
+  def exist?(url)
+    uri = URI(url)
+    response = Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https", open_timeout: 15, read_timeout: 30) do |http|
+      http.request_head(uri.request_uri)
+    end
+    return true if response.is_a?(Net::HTTPSuccess)
+    return false if response.is_a?(Net::HTTPNotFound)
+
+    raise Error, "HEAD #{url} returned #{response.code}"
+  end
+
   def request(url, &block)
     uri = URI(url)
     Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https", open_timeout: 15, read_timeout: 120) do |http|

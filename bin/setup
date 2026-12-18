@@ -15,11 +15,8 @@ FileUtils.chdir APP_ROOT do
   puts "== Installing dependencies =="
   system("bundle check") || system!("bundle install")
 
-  puts "\n== Creating MongoDB indexes =="
-  system! "bin/rails db:mongoid:create_indexes"
-
-  puts "\n== Adding the repositories from config/repositories.yml =="
-  system! "bin/rails db:seed"
+  puts "\n== Creating MongoDB indexes and adding the repositories from config/repositories.yml =="
+  system! "bin/rails db:setup"
 
   puts "\n== Removing old logs and tempfiles =="
   system! "bin/rails log:clear tmp:clear"

@@ -1,4 +1,4 @@
-# The distributions and their official repositories that the catalog imports.
+# The distributions and the repositories that the catalog imports.
 # bin/rails db:seed reads this file. It removes a distribution or a
 # repository from the catalog when you delete its entry here.
 #
@@ -10,6 +10,10 @@
 # end_of_life Last day of support, in quotes: "2027-11-30". Without it, the catalog takes
 #             the date that the release package of the distribution declares.
 #             Set it when that date is wrong.
+# devel_repositories  The OBS repository names that build a devel project for
+#             this distribution, in order of preference. The seed takes the first
+#             one that the project publishes. Without it, the distribution has no
+#             devel projects.
 # The order of the distributions is the order on the pages.
 #
 # Repositories:
@@ -28,29 +32,127 @@
 shared:
   base_url: https://downloadcontent.opensuse.org
   public_url: https://download.opensuse.org
+  # OBS devel projects, where new versions arrive before they go to Factory.
+  # The seed adds each project to every distribution that builds it, see
+  # devel_repositories. A project with other repository names needs an entry
+  # in the repositories of the distribution, as KDE:Applications has.
+  devel_projects:
+    - "Application:Geo"
+    - "Archiving"
+    - "Base:System"
+    - "benchmark"
+    - "Cloud:Tools"
+    - "devel:gcc"
+    - "devel:kanku"
+    - "devel:languages:D"
+    - "devel:languages:erlang"
+    - "devel:languages:go"
+    - "devel:languages:haskell"
+    - "devel:languages:javascript"
+    - "devel:languages:lua"
+    - "devel:languages:misc"
+    - "devel:languages:nodejs"
+    - "devel:languages:ocaml"
+    - "devel:languages:pascal"
+    - "devel:languages:perl"
+    - "devel:languages:php"
+    - "devel:languages:python"
+    - "devel:languages:R:patched"
+    - "devel:languages:R:released"
+    - "devel:languages:ruby"
+    - "devel:languages:ruby:extensions"
+    - "devel:languages:rust"
+    - "devel:languages:tcl"
+    - "devel:languages:zig"
+    - "devel:libraries:c_c++"
+    - "devel:microos"
+    - "devel:openQA"
+    - "devel:tools"
+    - "devel:tools:building"
+    - "devel:tools:compiler"
+    - "devel:tools:scm"
+    - "devel:tools:statica"
+    - "editors"
+    - "Education"
+    - "Emulators"
+    - "filesystems"
+    - "games"
+    - "games:tools"
+    - "GNOME:Apps"
+    - "GNOME:Factory"
+    - "graphics"
+    - "hardware"
+    - "Java:packages"
+    - "KDE:Extra"
+    - "KDE:Frameworks"
+    - "LibreOffice:Factory"
+    - "M17N"
+    - "M17N:fonts"
+    - "mobile:synchronization:FACTORY"
+    - "mozilla:Factory"
+    - "multimedia:apps"
+    - "multimedia:libs"
+    - "multimedia:proaudio"
+    - "network"
+    - "network:chromium"
+    - "network:messaging:matrix"
+    - "network:messaging:xmpp"
+    - "network:utilities"
+    - "network:vpn"
+    - "openSUSE:Tools"
+    - "Printing"
+    - "Publishing"
+    - "Publishing:TeXLive"
+    - "science"
+    - "science:HPC"
+    - "science:machinelearning"
+    - "security"
+    - "security:privacy"
+    - "security:tls"
+    - "server:database"
+    - "server:dns"
+    - "server:http"
+    - "server:mail"
+    - "server:messaging"
+    - "server:monitoring"
+    - "shells"
+    - "system:packagemanager"
+    - "system:systemd"
+    - "systemsmanagement"
+    - "systemsmanagement:saltstack"
+    - "utilities"
+    - "Virtualization"
+    - "Virtualization:containers"
+    - "X11:common:Factory"
+    - "X11:LXQt"
+    - "X11:MATE:Factory"
+    - "X11:Pantheon"
+    - "X11:terminals"
+    - "X11:Utilities"
+    - "X11:Wayland"
+    - "X11:xfce"
+    - "X11:XOrg"
   distributions:
     - key: tumbleweed
       name: openSUSE Tumbleweed
+      devel_repositories: [openSUSE_Tumbleweed, openSUSE_Factory, Factory]
       repositories:
         - { key: tumbleweed-oss, project: "openSUSE:Factory", name: oss, path: tumbleweed/repo/oss, priority: 10 }
         - { key: tumbleweed-non-oss, project: "openSUSE:Factory:NonFree", name: non-oss, path: tumbleweed/repo/non-oss, priority: 10 }
         - { key: tumbleweed-update, project: "openSUSE:Factory:Update", name: update, path: update/tumbleweed, priority: 10 }
         - { key: tumbleweed-aarch64-oss, project: "openSUSE:Factory:ARM", name: oss, path: ports/aarch64/tumbleweed/repo/oss, priority: 9 }
-        # Devel projects, where new versions arrive before they go to Factory.
-        - { key: devel-languages-python, project: "devel:languages:python", name: openSUSE_Tumbleweed, path: "repositories/devel:/languages:/python/openSUSE_Tumbleweed", priority: -10, tier: devel }
-        - { key: devel-languages-nodejs, project: "devel:languages:nodejs", name: openSUSE_Tumbleweed, path: "repositories/devel:/languages:/nodejs/openSUSE_Tumbleweed", priority: -10, tier: devel }
-        - { key: devel-languages-go, project: "devel:languages:go", name: openSUSE_Factory, path: "repositories/devel:/languages:/go/openSUSE_Factory", priority: -10, tier: devel }
-        - { key: devel-languages-rust, project: "devel:languages:rust", name: openSUSE_Tumbleweed, path: "repositories/devel:/languages:/rust/openSUSE_Tumbleweed", priority: -10, tier: devel }
-        - { key: devel-languages-ruby, project: "devel:languages:ruby", name: openSUSE_Tumbleweed, path: "repositories/devel:/languages:/ruby/openSUSE_Tumbleweed", priority: -10, tier: devel }
-        - { key: devel-languages-perl, project: "devel:languages:perl", name: openSUSE_Tumbleweed, path: "repositories/devel:/languages:/perl/openSUSE_Tumbleweed", priority: -10, tier: devel }
-        - { key: devel-tools, project: "devel:tools", name: openSUSE_Tumbleweed, path: "repositories/devel:/tools/openSUSE_Tumbleweed", priority: -10, tier: devel }
+        - { key: tumbleweed-kde-applications, project: "KDE:Applications", name: KDE_Frameworks5_openSUSE_Tumbleweed, path: "repositories/KDE:/Applications/KDE_Frameworks5_openSUSE_Tumbleweed", priority: -10, tier: devel }
+        - { key: tumbleweed-kernel-head, project: "Kernel:HEAD", name: standard, path: "repositories/Kernel:/HEAD/standard", priority: -10, tier: devel }
     - key: leap-16.0
       name: openSUSE Leap 16.0
+      devel_repositories: ["16.0", openSUSE_Leap_16.0]
       repositories:
         - { key: leap-16.0-oss, project: "openSUSE:Leap:16.0", name: oss, path: distribution/leap/16.0/repo/oss, priority: 5 }
         - { key: leap-16.0-non-oss, project: "openSUSE:Leap:16.0:NonFree", name: non-oss, path: distribution/leap/16.0/repo/non-oss, priority: 5 }
+        - { key: leap-16.0-kde-applications, project: "KDE:Applications", name: KDE_Frameworks5_openSUSE_Leap_16.0, path: "repositories/KDE:/Applications/KDE_Frameworks5_openSUSE_Leap_16.0", priority: -10, tier: devel }
     - key: leap-15.6
       name: openSUSE Leap 15.6
+      devel_repositories: ["15.6", openSUSE_Leap_15.6]
       repositories:
         - { key: leap-15.6-oss, project: "openSUSE:Leap:15.6", name: oss, path: distribution/leap/15.6/repo/oss }
         - { key: leap-15.6-update, project: "openSUSE:Leap:15.6:Update", name: update, path: update/leap/15.6/oss }

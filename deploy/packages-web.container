@@ -6,6 +6,8 @@ Description=Packages web server
 # The image from the image job in .github/workflows/ci.yml. Each start pulls a newer image if there is one.
 Image=ghcr.io/digitaltom/packages:latest
 Pull=newer
+# If podman-auto-update.timer is enabled, it deploys each new image.
+AutoUpdate=registry
 ContainerName=packages-web
 # SECRET_KEY_BASE, MONGODB_URI and REDIS_URL, one KEY=value per line. See deploy/README.md.
 EnvironmentFile=/etc/containers/systemd/packages.env
@@ -13,6 +15,15 @@ EnvironmentFile=/etc/containers/systemd/packages.env
 Environment=HTTP_PORT=8080
 # Only for a proxy on the same server, which terminates TLS.
 PublishPort=127.0.0.1:8080:8080
+# /up answers 200 when Rails boots. assume_ssl in production.rb stops the redirect to HTTPS.
+HealthCmd=curl -f --max-time 5 http://localhost:8080/up
+HealthInterval=10s
+HealthTimeout=10s
+HealthRetries=3
+# The entrypoint creates the indexes and syncs the repositories before the server starts
+HealthStartPeriod=60s
+# kill lets systemd do the restart with Restart=always, as the Quadlet docs recommend
+HealthOnFailure=kill
 
 [Service]
 Restart=always

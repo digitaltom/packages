@@ -5,7 +5,10 @@
     %h1
       = image_tag "/icon.svg", alt: "", class: "logo", width: 40, height: 40
       openSUSE packages
-    %nav= icon_link :distribution, "Distributions and repositories", distributions_path
+    %nav
+      Search across
+      = link_to pluralize(@distributions.size, "distribution"), distributions_path
+      and #{pluralize(Repository.count, "repository")}
 
   = form_with url: root_path, method: :get, class: "search", role: "search",
     data: { turbo_frame: "results", turbo_action: "advance", controller: "search", action: "input->search#submit" } do |form|
@@ -15,7 +18,7 @@
         autofocus: true, autocomplete: "off", "aria-label": "Search packages", data: { search_target: "query" }
       %button.clear{ type: "button", title: "Clear search", "aria-label": "Clear search", data: { action: "search#clear" } }= icon(:clear)
     = form.select :distro, @distributions.map { [ it.name, it.key ] }, { selected: @distro }, "aria-label": "Distribution"
-    = form.select :arch, @arches, { selected: @arch }, "aria-label": "Architecture"
+    = form.select :arch, HomeController::ARCHES, { selected: @arch }, "aria-label": "Architecture"
 
   = turbo_frame_tag "results" do
     = render "results" if @result

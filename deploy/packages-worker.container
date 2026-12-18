@@ -6,6 +6,8 @@ Description=Packages background worker
 # The image from the image job in .github/workflows/ci.yml. Each start pulls a newer image if there is one.
 Image=ghcr.io/digitaltom/packages:latest
 Pull=newer
+# If podman-auto-update.timer is enabled, it deploys each new image.
+AutoUpdate=registry
 ContainerName=packages-worker
 # SECRET_KEY_BASE, MONGODB_URI and REDIS_URL, one KEY=value per line. See deploy/README.md.
 EnvironmentFile=/etc/containers/systemd/packages.env

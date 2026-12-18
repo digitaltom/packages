@@ -46,13 +46,21 @@ class Repository
 
   # Creates and updates the distributions and repositories from
   # config/repositories.yml, and deletes the ones that the file no longer lists.
+  # A failed request raises before the method deletes anything.
   def self.sync_from_config!
     config = Rails.application.config_for(:repositories)
-    repositories = config[:distributions].each_with_index.flat_map do |attrs, position|
+    distributions = config[:distributions].map do |attrs|
+      urls = config.slice(:base_url, :public_url).merge(attrs.slice(:base_url, :public_url))
+      [ attrs, urls, attrs[:repositories] + devel_repositories(config[:devel_projects], attrs, urls[:base_url]) ]
+    end
+    # Deletes first, because a new key for the same project and name must not
+    # meet the old repository in the unique index.
+    where(:key.nin => distributions.flat_map { |*, repos| repos.pluck(:key) }).each(&:destroy)
+    Distribution.where(:key.nin => config[:distributions].pluck(:key)).delete_all
+    distributions.each_with_index.flat_map do |(attrs, urls, repos), position|
       distribution = Distribution.find_or_initialize_by(key: attrs[:key])
       distribution.update!(name: attrs[:name], position:, end_of_life: attrs[:end_of_life])
-      urls = config.slice(:base_url, :public_url).merge(attrs.slice(:base_url, :public_url))
-      attrs[:repositories].map do |repo|
+      repos.map do |repo|
         repository = find_or_initialize_by(key: repo[:key])
         repository.update!(
           distribution:, project: repo[:project], name: repo[:name],
@@ -63,9 +71,25 @@ class Repository
         repository
       end
     end
-    where(:key.nin => repositories.map(&:key)).each(&:destroy)
-    Distribution.where(:key.nin => config[:distributions].pluck(:key)).delete_all
-    repositories
+  end
+
+  # The devel projects that the distribution builds, as repository entries of
+  # config/repositories.yml. For each project, the first of the distribution's
+  # devel_repositories that the project publishes. Asks the server about all
+  # projects at the same time.
+  def self.devel_repositories(projects, distribution, base_url)
+    names = distribution[:devel_repositories] or return []
+    threads = projects.map do |project|
+      Thread.new do
+        Rails.application.executor.wrap do
+          dir = "repositories/#{project.gsub(":", ":/")}"
+          name = names.find { Repodata.exist?("#{base_url}/#{dir}/#{it}/repodata/repomd.xml") }
+          key = "#{distribution[:key]}-#{project.downcase.gsub("++", "pp").gsub(/[:_]+/, "-")}"
+          { key:, project:, name:, path: "#{dir}/#{name}", priority: -10, tier: "devel" } if name
+        end
+      end.tap { it.report_on_exception = false }
+    end
+    ActiveSupport::Dependencies.interlock.permit_concurrent_loads { threads.filter_map(&:value) }
   end
 
   # [ [ distribution, repositories ] ], in the order of the distributions.
