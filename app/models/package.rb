@@ -32,6 +32,11 @@ class Package
     name.to_s.downcase
   end
 
+  def self.named(name) = find_by(name_key: key_for(name))
+
+  # { key => Repository } of the repositories with builds of this package.
+  def repositories = Repository.where(:key.in => builds.map(&:repo).uniq).index_by(&:key)
+
   # The parts of the name, split on - _ . +, and every suffix of each part
   # with at least 3 characters, so that a search for "office" finds
   # "libreoffice".

@@ -22,8 +22,8 @@ module Api
 
       # GET /api/v1/packages/vim
       def show
-        package = Package.find_by(name_key: Package.key_for(params[:name]))
-        repositories = Repository.where(:key.in => package.builds.map(&:repo).uniq).index_by(&:key)
+        package = Package.named(params[:name])
+        repositories = package.repositories
         expires_in 5.minutes, public: true
         # The repositories are in the ETag, because a change of their public_url changes the response.
         render json: package_json(package, repositories) if stale?(etag: [ package, repositories.values ], public: true)

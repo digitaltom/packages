@@ -1,10 +1,10 @@
 class PackagesController < ApplicationController
   def show
-    @package = Package.find_by(name_key: Package.key_for(params[:name]))
+    @package = Package.named(params[:name])
     @distributions = Distribution.ordered.index_by(&:key)
     order = @distributions.keys
     builds = @package.builds.sort_by { [ order.index(it.distro) || order.size, it.repo ] }
-    @repositories = Repository.where(:key.in => builds.map(&:repo).uniq).index_by(&:key)
+    @repositories = @package.repositories
     @distro = params[:distro].to_s.presence
     @arches = builds.map(&:arch).uniq.sort
     # The search links here with its filters. Its architecture filter also
@@ -12,10 +12,7 @@ class PackagesController < ApplicationController
     # architecture. Then the page shows all architectures.
     @arch = params[:arch].to_s.presence_in(@arches)
     @distros = [ *builds.map(&:distro), @distro ].compact.uniq
-    # As in PackageSearch, an architecture also shows the noarch builds.
-    builds = builds.select do |build|
-      (!@distro || build.distro == @distro) && (!@arch || [ @arch, "noarch" ].include?(build.arch))
-    end
+    builds = builds.select { it.matches?(@distro, @arch) }
     # [ [ distro, [ [ repo, versions ] ] ] ], in the order of the distributions.
     # Each version holds the builds of one epoch, version and release, one per
     # architecture. The newest version, in the order of rpm, comes first.

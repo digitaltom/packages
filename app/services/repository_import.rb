@@ -57,7 +57,7 @@ class RepositoryImport
   private
 
   def unchanged?(repomd)
-    !@force && repository.status == "ok" && repository.repomd_checksum == repomd.checksum
+    !@force && repository.current?(repomd.checksum)
   end
 
   def import(repomd)

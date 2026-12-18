@@ -28,16 +28,21 @@ class Distribution
 
   def end_of_life? = supported_until.present? && supported_until < Date.current
 
+  # "supported until 2027-11-30", or "end of life 2027-11-30" after that day.
+  # nil for a rolling distribution.
+  def support_label
+    date = supported_until or return
+    "#{end_of_life? ? "end of life" : "supported until"} #{date.iso8601}"
+  end
+
   # Takes the end of support from the release build that rpm ranks highest,
   # over all repositories. A repository such as the Leap update repository
   # can publish a newer release package with a later date. When there are
   # several release packages (Leap and its non-oss add-on), the latest date wins.
   def detect_end_of_life!
-    newest = {}
-    repositories.flat_map(&:release_builds).each do |build|
-      current = newest[build["name"]]
-      newest[build["name"]] = build if current.nil? || RpmVersion.compare_evr(Repository.evr(build), Repository.evr(current)).positive?
+    newest = repositories.flat_map(&:release_builds).group_by { it["name"] }.values.map do |builds|
+      builds.max { |a, b| RpmVersion.compare_evr(Repository.evr(a), Repository.evr(b)) }
     end
-    set(detected_end_of_life: newest.values.map { Date.iso8601(it["end_of_life"]) }.max)
+    set(detected_end_of_life: newest.map { Date.iso8601(it["end_of_life"]) }.max)
   end
 end

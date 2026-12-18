@@ -41,8 +41,10 @@ class PackageSearch
 
   def all_packages
     packages = Package.where(build_filter)
+    # Without filters, the count comes from the collection metadata, not a scan.
+    total = build_filter.empty? ? Package.estimated_count : packages.count
     Result.new(packages: packages.order_by(name_key: 1).only(*FIELDS).skip(offset).limit(@per_page).to_a,
-      total: packages.count, page: @page, per_page: @per_page)
+      total:, page: @page, per_page: @per_page)
   end
 
   def offset = (@page - 1) * @per_page

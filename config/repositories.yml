@@ -1,6 +1,6 @@
 # The distributions and their official repositories that the catalog imports.
-# SyncRepositoriesJob reads this file every 10 minutes. It removes a
-# distribution or a repository from the catalog when you delete its entry here.
+# bin/rails db:seed reads this file. It removes a distribution or a
+# repository from the catalog when you delete its entry here.
 #
 # Distributions:
 # key         Short name, used in the API and in the builds of each package.

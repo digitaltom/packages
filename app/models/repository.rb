@@ -116,8 +116,11 @@ class Repository
     return status unless status == "ok"
     return "unknown" if remote_checksum.nil?
 
-    remote_checksum == repomd_checksum ? "ok" : "needs sync"
+    current?(remote_checksum) ? "ok" : "needs sync"
   end
+
+  # Whether the last import succeeded and read the repomd.xml with this checksum.
+  def current?(remote_checksum) = status == "ok" && repomd_checksum == remote_checksum
 
   def unlock!
     self.class.where(id: id).update_all("$unset" => { locked_at: true })
@@ -129,10 +132,9 @@ class Repository
   def remove_builds(name_keys: nil)
     return [ 0, 0 ] if name_keys&.empty?
 
-    scope = name_keys ? { "name_key" => { "$in" => name_keys } } : { "builds.repo" => key }
-    changed = Package.collection.update_many(scope, { "$pull" => { "builds" => { "repo" => key } } }).modified_count
-    empty = name_keys ? { "name_key" => { "$in" => name_keys } } : {}
-    deleted = Package.collection.delete_many(empty.merge("builds" => { "$size" => 0 })).deleted_count
+    named = { "name_key" => { "$in" => name_keys } } if name_keys
+    changed = Package.collection.update_many(named || { "builds.repo" => key }, { "$pull" => { "builds" => { "repo" => key } } }).modified_count
+    deleted = Package.collection.delete_many({ **named, "builds" => { "$size" => 0 } }).deleted_count
     [ changed, deleted ]
   end
 end

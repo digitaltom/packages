@@ -131,29 +131,16 @@ module Repodata
     end
   end
 
-  # Zstd::StreamReader returns empty strings before the end of the data,
-  # which Nokogiri reads as the end of the document. Reads move an offset, so
-  # the rest of the buffer is copied only once per decompressed chunk.
+  # Decompresses each chunk that LineFilter reads. A chunk can decompress to
+  # an empty string before the end of the data. LineFilter reads on until nil.
+  # Zstd::StreamReader raises at the end of the data instead of returning nil.
   class ZstdReader
     def initialize(io)
       @io = io
       @stream = Zstd::StreamingDecompress.new
-      @buffer = "".b
-      @offset = 0
     end
 
-    def read(length, outbuf = nil)
-      if @buffer.bytesize - @offset < length && !@io.eof?
-        @buffer = @buffer.byteslice(@offset..)
-        @offset = 0
-        @buffer << @stream.decompress(@io.read(65_536)) while @buffer.bytesize < length && !@io.eof?
-      end
-      return nil if @offset >= @buffer.bytesize
-
-      chunk = @buffer.byteslice(@offset, length)
-      @offset += chunk.bytesize
-      outbuf ? outbuf.replace(chunk) : chunk
-    end
+    def read(length, _outbuf = nil) = @io.eof? ? nil : @stream.decompress(@io.read(length))
   end
 
   # Drops the lines of primary.xml that hold only one dependency (<rpm:entry/>)

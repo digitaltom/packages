@@ -1,10 +1,8 @@
 module ApplicationHelper
   # [ [ distribution, newest build ] ] of a package, in the order of the
-  # distributions. With distro or arch, only of the matching builds. As in the
-  # search, an architecture also matches noarch.
+  # distributions. With distro or arch, only of the matching builds.
   def newest_versions(package, distributions, distro: nil, arch: nil)
-    builds = package.builds.select { (!distro || it.distro == distro) && (!arch || [ arch, "noarch" ].include?(it.arch)) }
-      .group_by(&:distro)
+    builds = package.builds.select { it.matches?(distro, arch) }.group_by(&:distro)
     distributions.filter_map do |distribution|
       next unless builds.key?(distribution.key)
 
@@ -18,22 +16,18 @@ module ApplicationHelper
     url = build.download_url(repository) or return
     label = "Download #{File.basename(url)}"
     link_to url, class: "download", title: label, "aria-label": label, data: { turbo_frame: "_top" } do
-      icon = tag.svg(tag.path(d: "M8 2v8M4.5 6.5 8 10l3.5-3.5M2.5 13.5h11"), viewBox: "0 0 16 16", width: 16, height: 16,
-        fill: "none", stroke: "currentColor", "stroke-width": 1.5, "stroke-linecap": "round", "stroke-linejoin": "round",
-        "aria-hidden": true)
-      safe_join([ text, icon ].compact)
+      safe_join([ text, DOWNLOAD_ICON ].compact)
     end
   end
 
-  # "supported until 2027-11-30", or an "end of life 2027-11-30" warning pill after that day.
-  # Nothing for a rolling distribution.
+  DOWNLOAD_ICON = '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" ' \
+    'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v8M4.5 6.5 8 10l3.5-3.5M2.5 13.5h11"></path></svg>'
+    .html_safe.freeze
+
+  # The support label, as a warning pill after the end of life.
   def support_tag(distribution)
-    date = distribution.supported_until or return
-    if distribution.end_of_life?
-      tag.span("end of life #{date.iso8601}", class: "status end-of-life")
-    else
-      tag.span("supported until #{date.iso8601}", class: "muted")
-    end
+    label = distribution.support_label or return
+    tag.span(label, class: distribution.end_of_life? ? "status end-of-life" : "muted")
   end
 
   # Only http and https links, because package metadata comes from the repositories.

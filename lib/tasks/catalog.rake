@@ -37,8 +37,7 @@ namespace :catalog do
     printf format, "REPOSITORY", "PACKAGES", "UPDATED AT", "SYNCED AT", "STATUS"
     repomds = Repository.published_repomds(repositories)
     Repository.by_distribution(repositories).each do |distribution, group|
-      support = distribution.supported_until&.then { distribution.end_of_life? ? "(end of life since #{it.iso8601})" : "(supported until #{it.iso8601})" }
-      puts "", [ distribution.name, support ].compact.join(" ")
+      puts "", [ distribution.name, distribution.support_label&.then { "(#{it})" } ].compact.join(" ")
       group.each do |r|
         status = r.sync_status(repomds[r.key]&.checksum)
         status = "failed: #{r.error}" if status == "failed"

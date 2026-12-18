@@ -41,12 +41,13 @@ module RpmVersion
 
       break if a.eos? || b.eos?
 
-      pattern = a.match?(/\d/) ? /\d+/ : /[[:alpha:]]+/
+      numeric = a.match?(/\d/)
+      pattern = numeric ? /\d+/ : /[[:alpha:]]+/
       one = a.scan(pattern)
       two = b.scan(pattern)
-      return pattern == /\d+/ ? 1 : -1 unless two
+      return numeric ? 1 : -1 unless two
 
-      result = pattern == /\d+/ ? number_key(one) <=> number_key(two) : one <=> two
+      result = numeric ? number_key(one) <=> number_key(two) : one <=> two
       return result unless result.zero?
     end
     return 0 if a.eos? && b.eos?

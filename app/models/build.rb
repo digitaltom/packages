@@ -26,6 +26,11 @@ class Build
   # [ epoch, version, release ], for RpmVersion.compare_evr.
   def evr = [ epoch, version, release ]
 
+  # As in PackageSearch, an architecture also matches noarch. nil matches all.
+  def matches?(distro, arch)
+    (!distro || self.distro == distro) && (!arch || [ arch, "noarch" ].include?(self.arch))
+  end
+
   # repository: the Repository of this build, or nil if it is gone.
   def download_url(repository)
     "#{repository.public_url}/#{location}" if repository && location
