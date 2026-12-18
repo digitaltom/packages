@@ -7,13 +7,12 @@ Description=Packages web server
 Image=ghcr.io/digitaltom/packages:latest
 Pull=newer
 ContainerName=packages-web
-# Set the values after you copy this file to /etc/containers/systemd/.
-Environment=SECRET_KEY_BASE=
-Environment=MONGODB_URI=
-Environment=REDIS_URL=
+# SECRET_KEY_BASE, MONGODB_URI and REDIS_URL, one KEY=value per line. See deploy/README.md.
+EnvironmentFile=/etc/containers/systemd/packages.env
 # The container runs as a non-root user, which cannot listen on port 80.
 Environment=HTTP_PORT=8080
-PublishPort=80:8080
+# Only for a proxy on the same server, which terminates TLS.
+PublishPort=127.0.0.1:8080:8080
 
 [Service]
 Restart=always

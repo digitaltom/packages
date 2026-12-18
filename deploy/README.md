@@ -31,11 +31,12 @@ Do these steps as root on the server.
 3. Create the MongoDB indexes: `podman run --rm -e SECRET_KEY_BASE -e MONGODB_URI -e REDIS_URL ghcr.io/digitaltom/packages:latest bin/rails db:mongoid:create_indexes`
 4. Add the repositories: `podman run --rm -e SECRET_KEY_BASE -e MONGODB_URI -e REDIS_URL ghcr.io/digitaltom/packages:latest bin/rails db:seed`
 5. Copy the Quadlet files: `cp deploy/*.container /etc/containers/systemd/`
-6. In both copied files, write the values after `Environment=SECRET_KEY_BASE=`, `Environment=MONGODB_URI=` and `Environment=REDIS_URL=`.
-7. Make the services: `systemctl daemon-reload`
-8. Start the services: `systemctl start packages-web packages-worker`
+6. Write the three values into `/etc/containers/systemd/packages.env`, one `NAME=value` line each, without quotes.
+7. Make the file readable only for root: `chmod 600 /etc/containers/systemd/packages.env`
+8. Make the services: `systemctl daemon-reload`
+9. Start the services: `systemctl start packages-web packages-worker`
 
-Do not write the values into the files in the repository. Git would then store the secret key and the database passwords.
+Do not write the values into a file in the repository. Git would then store the secret key and the database passwords.
 
 The services start at boot because of their `[Install]` section. You do not run `systemctl enable`, because Quadlet services cannot be enabled.
 
@@ -43,6 +44,8 @@ To deploy a new version, wait until the CI workflow finishes. Then run `systemct
 
 To go back to an older version, replace `latest` with `sha-<commit>` in both files in `/etc/containers/systemd/`. Then run `systemctl daemon-reload` and `systemctl restart packages-web packages-worker`.
 
-To change a value, edit both files in `/etc/containers/systemd/`. Then run `systemctl daemon-reload` and `systemctl restart packages-web packages-worker`.
+To change a value, edit `/etc/containers/systemd/packages.env`. Then run `systemctl restart packages-web packages-worker`.
 
-The web container listens on port 8080, because its user is not root. Podman publishes it on port 80 of the server.
+The web container listens on port 8080, because its user is not root. Podman publishes it on port 8080 of `127.0.0.1` only. Your proxy sends the requests from port 443 to this port.
+
+The role `packages-app` in the hetzner-provisioning repository installs these files on flow3. It adds the drop-in file `flow3.conf` to each service. The drop-in connects the containers to Traefik and to a MongoDB container of their own.

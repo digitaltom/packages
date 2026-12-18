@@ -7,10 +7,8 @@ Description=Packages background worker
 Image=ghcr.io/digitaltom/packages:latest
 Pull=newer
 ContainerName=packages-worker
-# Set the values after you copy this file to /etc/containers/systemd/.
-Environment=SECRET_KEY_BASE=
-Environment=MONGODB_URI=
-Environment=REDIS_URL=
+# SECRET_KEY_BASE, MONGODB_URI and REDIS_URL, one KEY=value per line. See deploy/README.md.
+EnvironmentFile=/etc/containers/systemd/packages.env
 Exec=bundle exec sidekiq
 
 [Service]
