@@ -3,28 +3,17 @@
     %p.muted No repositories yet. Run bin/rails db:seed to add the repositories from config/repositories.yml.
   - else
     - @groups.each do |distribution, repositories|
-      %section.repo-group
-        -# The distribution page shows one distribution and needs no heading.
-        - if params[:distro].blank?
+      - if params[:distro].blank?
+        %section.repo-group
           %h3
             = icon_link :distribution, distribution.name, distribution
             = support_tag(distribution)
-        %ul.repo-list
-          - repositories.each do |repository|
-            - repomd = @repomds[repository.key]
-            - status = repository.sync_status(repomd&.checksum)
-            - published_at = repository.latest_published_at(repomd)
-            %li
-              .repo-line
-                %span
-                  = icon_link :repository, repository.key, repository, class: "repo-name"
-                  = badge(repository.tier)
-                -# Only a status that needs attention gets a pill.
-                - unless status == "ok"
-                  %span.status{ class: status.parameterize }= status
-              .repo-meta
-                = safe_join([ (pluralize(number_with_delimiter(repository.package_count), "package") if repository.package_count),
-                  (safe_join([ "published ", time_tag(published_at) ]) if published_at),
-                  (safe_join([ "synced ", time_tag(repository.imported_at) ]) if repository.imported_at) ].compact, " · ")
-              - if status == "failed"
-                .error= repository.error
+          = render "list", repositories:
+      - else
+        -# The distribution page shows one distribution: its official repositories first, then the others.
+        - official, others = repositories.partition { it.tier == "official" }
+        - { "Official repositories" => official, "Other repositories" => others }.each do |title, list|
+          - next if list.empty?
+          %section.repo-group
+            %h3= title
+            = render "list", repositories: list

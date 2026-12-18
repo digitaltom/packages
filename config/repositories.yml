@@ -5,6 +5,7 @@
 # Distributions:
 # key         Short name, used in the API and in the builds of each package.
 # name        Name on the pages.
+# url         Web page of the distribution, linked on its page. Optional.
 # base_url    Replaces the base_url below for the repositories of this distribution.
 # public_url  Replaces the public_url below for the repositories of this distribution.
 # end_of_life Last day of support, in quotes: "2027-11-30". Without it, the catalog takes
@@ -139,6 +140,7 @@ shared:
   distributions:
     - key: tumbleweed
       name: openSUSE Tumbleweed
+      url: https://get.opensuse.org/tumbleweed/
       devel_repositories: [openSUSE_Tumbleweed, openSUSE_Factory, Factory]
       repositories:
         - { key: tumbleweed-oss, project: "openSUSE:Factory", name: oss, path: tumbleweed/repo/oss, priority: 10 }
@@ -150,6 +152,7 @@ shared:
         - { key: tumbleweed-packman, project: "Packman", name: openSUSE_Tumbleweed, url: "https://ftp.gwdg.de/pub/linux/misc/packman/suse/openSUSE_Tumbleweed", priority: -10, tier: third-party }
     - key: leap-16.0
       name: openSUSE Leap 16.0
+      url: https://get.opensuse.org/leap/16.0/
       devel_repositories: ["16.0", openSUSE_Leap_16.0]
       repositories:
         - { key: leap-16.0-oss, project: "openSUSE:Leap:16.0", name: oss, path: distribution/leap/16.0/repo/oss, priority: 5 }
@@ -158,6 +161,7 @@ shared:
         - { key: leap-16.0-packman, project: "Packman", name: openSUSE_Leap_16.0, url: "https://ftp.gwdg.de/pub/linux/misc/packman/suse/openSUSE_Leap_16.0", priority: -10, tier: third-party }
     - key: leap-15.6
       name: openSUSE Leap 15.6
+      url: https://get.opensuse.org/leap/15.6/
       devel_repositories: ["15.6", openSUSE_Leap_15.6]
       repositories:
         - { key: leap-15.6-oss, project: "openSUSE:Leap:15.6", name: oss, path: distribution/leap/15.6/repo/oss }
@@ -170,6 +174,7 @@ shared:
     # The project and name fields are labels, not OBS names: these repositories come from SUSE's internal build service.
     - key: sle-16.1
       name: SUSE Linux Enterprise 16.1 BCI
+      url: https://www.suse.com/products/base-container-images/
       base_url: https://updates.suse.com/SUSE/Products/SLE-BCI/16.1
       public_url: https://updates.suse.com/SUSE/Products/SLE-BCI/16.1
       repositories:
@@ -177,6 +182,7 @@ shared:
         - { key: sle-16.1-bci-aarch64, project: "SLE-BCI:16.1", name: aarch64, path: aarch64/product, priority: -5 }
     - key: sle-16.0
       name: SUSE Linux Enterprise 16.0 BCI
+      url: https://www.suse.com/products/base-container-images/
       base_url: https://updates.suse.com/SUSE/Products/SLE-BCI/16.0
       public_url: https://updates.suse.com/SUSE/Products/SLE-BCI/16.0
       repositories:
@@ -184,6 +190,7 @@ shared:
         - { key: sle-16.0-bci-aarch64, project: "SLE-BCI:16.0", name: aarch64, path: aarch64/product, priority: -5 }
     - key: sle-15-sp7
       name: SUSE Linux Enterprise 15 SP7 BCI
+      url: https://www.suse.com/products/base-container-images/
       base_url: https://updates.suse.com/SUSE/Products/SLE-BCI/15-SP7
       public_url: https://updates.suse.com/SUSE/Products/SLE-BCI/15-SP7
       repositories:
@@ -194,7 +201,7 @@ shared:
     - key: any
       name: any openSUSE
       repositories:
-        - { key: any-vscode, project: "packages.microsoft.com", name: vscode, url: "https://packages.microsoft.com/yumrepos/vscode", priority: -10, tier: third-party }
-        - { key: any-github-cli, project: "cli.github.com", name: rpm, url: "https://cli.github.com/packages/rpm", priority: -10, tier: third-party }
-        - { key: any-google-chrome, project: "dl.google.com", name: chrome-stable-x86_64, url: "https://dl.google.com/linux/chrome/rpm/stable/x86_64", priority: -10, tier: third-party }
-        - { key: any-google-cloud-sdk, project: "packages.cloud.google.com", name: cloud-sdk-el10-x86_64, url: "https://packages.cloud.google.com/yum/repos/cloud-sdk-el10-x86_64", priority: -10, tier: third-party }
+        - { key: vscode, project: "packages.microsoft.com", name: vscode, url: "https://packages.microsoft.com/yumrepos/vscode", priority: -10, tier: third-party }
+        - { key: github-cli, project: "cli.github.com", name: rpm, url: "https://cli.github.com/packages/rpm", priority: -10, tier: third-party }
+        - { key: google-chrome, project: "dl.google.com", name: chrome-stable-x86_64, url: "https://dl.google.com/linux/chrome/rpm/stable/x86_64", priority: -10, tier: third-party }
+        - { key: google-cloud-sdk, project: "packages.cloud.google.com", name: cloud-sdk-el10-x86_64, url: "https://packages.cloud.google.com/yum/repos/cloud-sdk-el10-x86_64", priority: -10, tier: third-party }

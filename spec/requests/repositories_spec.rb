@@ -41,6 +41,19 @@ RSpec.describe "Repositories" do
     expect(response.body).not_to include("openSUSE Leap 16.0")
   end
 
+  it "shows the official repositories of a distribution first, and the others in a separate block" do
+    Repository.create!(key: "aaa-devel", distribution: distribution("leap-16.0"), project: "devel:tools", name: "16.0",
+      base_url: "https://example.org/devel", tier: "devel")
+    Repository.create!(key: "leap-oss", distribution: distribution("leap-16.0"), project: "openSUSE:Leap:16.0", name: "oss",
+      base_url: "https://example.org/leap")
+    allow(Repodata).to receive(:repomd).and_raise(Repodata::Error, "down")
+
+    get repositories_path(distro: "leap-16.0")
+
+    order = [ "Official repositories", "leap-oss", "Other repositories", "aaa-devel" ].map { response.body.index(it) }
+    expect(order).to eq(order.sort)
+  end
+
   it "shows the error of a failed import in the status" do
     Repository.create!(key: "leap-16.0-oss", distribution: distribution("leap-16.0"), project: "openSUSE:Leap:16.0", name: "oss",
       base_url: "https://example.org/leap", status: "failed", error: "Repodata::Error: GET returned 404")

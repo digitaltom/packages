@@ -7,6 +7,12 @@ RSpec.describe Repository do
     expect(described_class.new.signing_key_details).to be_nil
   end
 
+  it "links its OBS project only if an openSUSE download server publishes it" do
+    expect(described_class.new(project: "openSUSE:Factory", base_url: "https://download.opensuse.org/tumbleweed/repo/oss").obs_url)
+      .to eq("https://build.opensuse.org/project/show/openSUSE:Factory")
+    expect(described_class.new(project: "Packman", base_url: "https://ftp.gwdg.de/pub/linux/misc/packman/suse/openSUSE_Tumbleweed").obs_url).to be_nil
+  end
+
   it "deletes its changelogs and advisories with it" do
     repository = described_class.create!(key: "tw", distribution: distribution("tumbleweed"), project: "openSUSE:Factory", name: "oss", base_url: "x")
     Changelog.create!(repo: "tw", source_rpm: "vim-1-1.src.rpm")

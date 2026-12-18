@@ -6,6 +6,8 @@ class Distribution
 
   field :key, type: String
   field :name, type: String
+  # The web page of the distribution, from config/repositories.yml.
+  field :url, type: String
   # The order of the distribution in config/repositories.yml.
   field :position, type: Integer, default: 0
   # The end of support from config/repositories.yml. It wins over the detected one.

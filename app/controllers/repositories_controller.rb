@@ -24,6 +24,8 @@ class RepositoriesController < ApplicationController
     packages = packages.where(name_key: /#{Regexp.escape(Package.key_for(@filter))}/) if @filter.present?
     # Without a filter, the count that the last import stored, if there is one.
     @total = (@repository.package_count if @filter.blank?) || packages.count
+    # The package links select this distribution and an architecture of this repository.
+    @arch = preferred_arch(@repository.arches - %w[noarch])
     @packages = packages.order_by(name_key: 1).only(:name, :summary).skip((@page - 1) * PER_PAGE).limit(PER_PAGE).to_a
   end
 end

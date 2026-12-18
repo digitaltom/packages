@@ -49,6 +49,11 @@ class Repository
 
   def signing_key_url = "#{public_url}/repodata/repomd.xml.key"
 
+  # The project page on build.opensuse.org, or nil. Only the openSUSE
+  # download servers publish OBS repositories, so Packman, the SLE BCI and
+  # other servers have none.
+  def obs_url = ("https://build.opensuse.org/project/show/#{project}" if base_url.to_s.match?(%r{\Ahttps://[^/]+\.opensuse\.org/}))
+
   # The details of signing_key, or nil if there is none or it cannot be read.
   def signing_key_details
     @signing_key_details ||= SigningKey.new(signing_key) if signing_key
@@ -74,7 +79,7 @@ class Repository
     Distribution.where(:key.nin => config[:distributions].pluck(:key)).delete_all
     distributions.each_with_index.flat_map do |(attrs, urls, repos), position|
       distribution = Distribution.find_or_initialize_by(key: attrs[:key])
-      distribution.update!(name: attrs[:name], position:, end_of_life: attrs[:end_of_life])
+      distribution.update!(name: attrs[:name], url: attrs[:url], position:, end_of_life: attrs[:end_of_life])
       repos.map do |repo|
         repository = find_or_initialize_by(key: repo[:key])
         repository.update!(

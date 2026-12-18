@@ -6,6 +6,9 @@
     %dt Key
     %dd
       %code= @distribution.key
+    - if @distribution.url
+      %dt Website
+      %dd= link_to @distribution.url, @distribution.url
     %dt Packages
     %dd= number_with_delimiter(@package_count)
     - if @distribution.supported_until

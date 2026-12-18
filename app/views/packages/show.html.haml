@@ -35,7 +35,7 @@
                   %strong= versions.first.first.version_release
                   %span
                     = icon_link :repository, repo, repository_path(repo), class: "muted"
-                    = badge(versions.first.first.tier)
+                    = tier_badge(versions.first.first.tier)
                 = render "builds", builds: versions.first
                 - if versions.size > 1
                   %details.older

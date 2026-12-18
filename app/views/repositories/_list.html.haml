@@ -1,0 +1,20 @@
+-# A list of repositories with their status.
+%ul.repo-list
+  - repositories.each do |repository|
+    - repomd = @repomds[repository.key]
+    - status = repository.sync_status(repomd&.checksum)
+    - published_at = repository.latest_published_at(repomd)
+    %li
+      .repo-line
+        %span
+          = icon_link :repository, repository.key, repository, class: "repo-name"
+          = tier_badge(repository.tier)
+        -# Only a status that needs attention gets a pill.
+        - unless status == "ok"
+          %span.status{ class: status.parameterize }= status
+      .repo-meta
+        = safe_join([ result_count(repository.package_count),
+          (safe_join([ "published ", time_tag(published_at) ]) if published_at),
+          (safe_join([ "synced ", time_tag(repository.imported_at) ]) if repository.imported_at) ].compact, " · ")
+      - if status == "failed"
+        .error= repository.error

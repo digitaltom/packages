@@ -18,7 +18,8 @@ RSpec.describe "db/seeds.rb" do
     expect(tumbleweed).to have_attributes(distro: "tumbleweed", priority: 10,
       base_url: "https://downloadcontent.opensuse.org/tumbleweed/repo/oss",
       public_url: "https://download.opensuse.org/tumbleweed/repo/oss")
-    expect(tumbleweed.distribution.name).to eq("openSUSE Tumbleweed")
+    expect(tumbleweed.distribution).to have_attributes(name: "openSUSE Tumbleweed", url: "https://get.opensuse.org/tumbleweed/")
+    expect(Distribution.find_by(key: "any").url).to be_nil
     expect(tumbleweed.distribution.repositories).to include(tumbleweed)
     expect(Distribution.ordered.pluck(:key)).to eq(%w[tumbleweed leap-16.0 leap-15.6 sle-16.1 sle-16.0 sle-15-sp7 any])
     expect(Repository.find_by(key: "tumbleweed-devel-languages-python")).to have_attributes(distro: "tumbleweed", tier: "devel", priority: -10,
@@ -33,7 +34,7 @@ RSpec.describe "db/seeds.rb" do
     expect(Repository.find_by(key: "tumbleweed-shells-fish")).to have_attributes(name: "openSUSE_Tumbleweed")
     packman = "https://ftp.gwdg.de/pub/linux/misc/packman/suse/openSUSE_Leap_16.0"
     expect(Repository.find_by(key: "leap-16.0-packman")).to have_attributes(tier: "third-party", base_url: packman, public_url: packman)
-    expect(Repository.find_by(key: "any-vscode")).to have_attributes(distro: "any", base_url: "https://packages.microsoft.com/yumrepos/vscode")
+    expect(Repository.find_by(key: "vscode")).to have_attributes(distro: "any", base_url: "https://packages.microsoft.com/yumrepos/vscode")
   end
 
   it "removes a distribution and a repository that the configuration no longer lists, with its builds" do

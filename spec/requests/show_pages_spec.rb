@@ -20,6 +20,11 @@ RSpec.describe "Show pages" do
     get distribution_path("leap-16.0")
 
     expect(response.body).to include("openSUSE Leap 16.0", "<dd>1</dd>", %(src="/repositories?distro=leap-16.0"))
+    expect(response.body).not_to include("Website")
+
+    distribution("leap-16.0").update!(url: "https://get.opensuse.org/leap/16.0/")
+    get distribution_path("leap-16.0")
+    expect(response.body).to include(%(<a href="https://get.opensuse.org/leap/16.0/">https://get.opensuse.org/leap/16.0/</a>))
   end
 
   it "shows the end of support of a distribution" do
@@ -51,12 +56,27 @@ RSpec.describe "Show pages" do
     expect(response.body).to include(%(href="https://mirror.example.org/leap"))
   end
 
+  it "links each package to its page with the distribution and an architecture of the repository" do
+    repository.update!(arches: %w[aarch64 noarch x86_64])
+    cookies[:arch] = "aarch64"
+    get repository_path(repository)
+    expect(response.body).to include(%(href="/packages/python3.13-requests?arch=aarch64&amp;distro=leap-16.0"))
+
+    repository.update!(arches: %w[noarch s390x])
+    get repository_path(repository)
+    expect(response.body).to include(%(href="/packages/python3.13-requests?arch=s390x&amp;distro=leap-16.0"))
+
+    repository.update!(arches: %w[noarch])
+    get repository_path(repository)
+    expect(response.body).to include(%(href="/packages/python3.13-requests?distro=leap-16.0"))
+  end
+
   it "filters the packages of a repository by a part of the name" do
     Package.create!(name: "python3.13-urllib3", builds: [ { repo: "leap-16.0-oss", distro: "leap-16.0", arch: "noarch" } ])
 
     get repository_path(repository, q: "Requests")
 
-    expect(response.body).to include("1 package", "match “Requests”", %(href="/packages/python3.13-requests"))
+    expect(response.body).to include(%(<span class="count" id="package-count">1 package</span>), %(href="/packages/python3.13-requests?arch=x86_64&amp;distro=leap-16.0"))
     expect(response.body).not_to include("urllib3")
 
     get repository_path(repository, q: "(")
@@ -88,7 +108,7 @@ RSpec.describe "Show pages" do
     get repository_path(repository)
 
     expect(response.body).to include("openSUSE:Leap:16.0", "failed", "Repodata::Error: GET returned 404", "noarch, x86_64",
-      %(href="/distributions/leap-16.0"), %(href="/packages/python3.13-requests"), "1 package")
+      %(href="/distributions/leap-16.0"), %(href="/packages/python3.13-requests?arch=x86_64&amp;distro=leap-16.0"), "1 package")
   end
 
   it "shows a package with its metadata and builds" do
