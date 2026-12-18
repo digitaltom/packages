@@ -1,0 +1,23 @@
+# Local services for development and test. Start them with: docker compose up -d
+services:
+  mongodb:
+    image: mongo:8.0
+    # A single-node replica set, as in production (see the design document).
+    command: [ "--replSet", "rs0", "--bind_ip_all" ]
+    ports: [ "127.0.0.1:27017:27017" ]
+    volumes: [ "mongodb:/data/db" ]
+    healthcheck:
+      # Starts the replica set on the first run.
+      test: [ "CMD", "mongosh", "--quiet", "--eval", "try { rs.status().ok } catch (e) { rs.initiate({ _id: 'rs0', members: [ { _id: 0, host: 'localhost:27017' } ] }).ok }" ]
+      interval: 5s
+      start_period: 10s
+  redis:
+    image: redis:8
+    # Sidekiq and the cache share one Redis. When memory is full, volatile-lru removes
+    # only keys with an expiry time: the cache keys, not the Sidekiq keys.
+    # Use the same policy in production.
+    command: [ "redis-server", "--maxmemory-policy", "volatile-lru" ]
+    ports: [ "127.0.0.1:6379:6379" ]
+
+volumes:
+  mongodb:

@@ -1,0 +1,52 @@
+- content_for :title, "#{@repository.key} - openSUSE packages"
+
+%main
+  %h1= @repository.key
+  %dl.facts
+    %dt Distribution
+    %dd
+      = link_to @repository.distribution.name, @repository.distribution
+      = support_tag(@repository.distribution)
+    %dt OBS project
+    %dd
+      %code= @repository.project
+      \/
+      %code= @repository.name
+    %dt URL
+    %dd= link_to @repository.public_url, @repository.public_url
+    %dt Status
+    %dd= render "status", status: @status, repository: @repository
+    %dt Priority
+    %dd= @repository.priority
+    %dt Architectures
+    %dd= @repository.arches.join(", ")
+    %dt Updated
+    %dd= time_tag(@repository.latest_published_at(@repomd))
+    %dt Synced
+    %dd= time_tag(@repository.imported_at)
+
+  %h2 Add this repository
+  %p
+    To install packages from this repository, add it to your system with zypper.
+    The refresh asks you to trust the signing key of the repository.
+  .commands{ data: { controller: "clipboard" } }
+    %button{ type: "button", data: { action: "clipboard#copy", clipboard_target: "button" } } Copy
+    %pre{ data: { clipboard_target: "source" } }= "sudo zypper addrepo --refresh #{Shellwords.escape(@repository.public_url)} #{Shellwords.escape(@repository.key)}\nsudo zypper refresh"
+
+  %h2 Packages
+  = form_with url: repository_path(@repository), method: :get, class: "search", role: "search",
+    data: { turbo_frame: "packages", turbo_action: "advance", controller: "search", action: "input->search#submit" } do |form|
+    = form.search_field :q, value: @filter, placeholder: "Filter packages by name",
+      autocomplete: "off", "aria-label": "Filter packages by name"
+
+  = turbo_frame_tag "packages", target: "_top" do
+    %p.muted
+      = pluralize(number_with_delimiter(@total), "package")
+      - if @filter.present?
+        match “#{@filter}”.
+    %ul.packages
+      - @packages.each do |package|
+        %li
+          %h3= link_to package.name, package
+          %p= package.summary
+    = render "shared/pagination", total: @total, page: @page, per_page: RepositoriesController::PER_PAGE

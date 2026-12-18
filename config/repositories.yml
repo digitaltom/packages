@@ -1,0 +1,82 @@
+# The distributions and their official repositories that the catalog imports.
+# SyncRepositoriesJob reads this file every 10 minutes. It removes a
+# distribution or a repository from the catalog when you delete its entry here.
+#
+# Distributions:
+# key         Short name, used in the API and in the builds of each package.
+# name        Name on the pages.
+# base_url    Replaces the base_url below for the repositories of this distribution.
+# public_url  Replaces the public_url below for the repositories of this distribution.
+# end_of_life Last day of support, in quotes: "2027-11-30". Without it, the catalog takes
+#             the date that the release package of the distribution declares.
+#             Set it when that date is wrong.
+# The order of the distributions is the order on the pages.
+#
+# Repositories:
+# key       Short name, used in the API and in the builds of each package.
+# project   OBS project that the repository comes from. Check these names
+#           against OBS before you rely on them.
+# name      Repository name inside the project.
+# path      Path below base_url and below public_url.
+# priority  Repositories with a higher priority supply the summary, description
+#           and license of a package. Default: 0. A repository with a negative
+#           priority supplies them only for packages that no other repository has.
+# tier      official or devel. Default: official.
+#
+# The import downloads from base_url, the origin server. The pages and the API
+# link to public_url, which sends users to a mirror near them.
+shared:
+  base_url: https://downloadcontent.opensuse.org
+  public_url: https://download.opensuse.org
+  distributions:
+    - key: tumbleweed
+      name: openSUSE Tumbleweed
+      repositories:
+        - { key: tumbleweed-oss, project: "openSUSE:Factory", name: oss, path: tumbleweed/repo/oss, priority: 10 }
+        - { key: tumbleweed-non-oss, project: "openSUSE:Factory:NonFree", name: non-oss, path: tumbleweed/repo/non-oss, priority: 10 }
+        - { key: tumbleweed-update, project: "openSUSE:Factory:Update", name: update, path: update/tumbleweed, priority: 10 }
+        - { key: tumbleweed-aarch64-oss, project: "openSUSE:Factory:ARM", name: oss, path: ports/aarch64/tumbleweed/repo/oss, priority: 9 }
+        # Devel projects, where new versions arrive before they go to Factory.
+        - { key: devel-languages-python, project: "devel:languages:python", name: openSUSE_Tumbleweed, path: "repositories/devel:/languages:/python/openSUSE_Tumbleweed", priority: -10, tier: devel }
+        - { key: devel-languages-nodejs, project: "devel:languages:nodejs", name: openSUSE_Tumbleweed, path: "repositories/devel:/languages:/nodejs/openSUSE_Tumbleweed", priority: -10, tier: devel }
+        - { key: devel-languages-go, project: "devel:languages:go", name: openSUSE_Factory, path: "repositories/devel:/languages:/go/openSUSE_Factory", priority: -10, tier: devel }
+        - { key: devel-languages-rust, project: "devel:languages:rust", name: openSUSE_Tumbleweed, path: "repositories/devel:/languages:/rust/openSUSE_Tumbleweed", priority: -10, tier: devel }
+        - { key: devel-languages-ruby, project: "devel:languages:ruby", name: openSUSE_Tumbleweed, path: "repositories/devel:/languages:/ruby/openSUSE_Tumbleweed", priority: -10, tier: devel }
+        - { key: devel-languages-perl, project: "devel:languages:perl", name: openSUSE_Tumbleweed, path: "repositories/devel:/languages:/perl/openSUSE_Tumbleweed", priority: -10, tier: devel }
+        - { key: devel-tools, project: "devel:tools", name: openSUSE_Tumbleweed, path: "repositories/devel:/tools/openSUSE_Tumbleweed", priority: -10, tier: devel }
+    - key: leap-16.0
+      name: openSUSE Leap 16.0
+      repositories:
+        - { key: leap-16.0-oss, project: "openSUSE:Leap:16.0", name: oss, path: distribution/leap/16.0/repo/oss, priority: 5 }
+        - { key: leap-16.0-non-oss, project: "openSUSE:Leap:16.0:NonFree", name: non-oss, path: distribution/leap/16.0/repo/non-oss, priority: 5 }
+    - key: leap-15.6
+      name: openSUSE Leap 15.6
+      repositories:
+        - { key: leap-15.6-oss, project: "openSUSE:Leap:15.6", name: oss, path: distribution/leap/15.6/repo/oss }
+        - { key: leap-15.6-update, project: "openSUSE:Leap:15.6:Update", name: update, path: update/leap/15.6/oss }
+        - { key: leap-15.6-backports, project: "openSUSE:Backports:SLE-15-SP6:Update", name: backports, path: update/leap/15.6/backports }
+        - { key: leap-15.6-sle, project: "SUSE:SLE-15-SP6:Update", name: sle, path: update/leap/15.6/sle }
+    # SUSE Linux Enterprise. Only the BCI (Base Container Images) repositories
+    # are public. The full SLES repositories need a SUSE Customer Center subscription.
+    # The project and name fields are labels, not OBS names: these repositories come from SUSE's internal build service.
+    - key: sle-16.1
+      name: SUSE Linux Enterprise 16.1 BCI
+      base_url: https://updates.suse.com/SUSE/Products/SLE-BCI/16.1
+      public_url: https://updates.suse.com/SUSE/Products/SLE-BCI/16.1
+      repositories:
+        - { key: sle-16.1-bci-x86_64, project: "SLE-BCI:16.1", name: x86_64, path: x86_64/product, priority: -5 }
+        - { key: sle-16.1-bci-aarch64, project: "SLE-BCI:16.1", name: aarch64, path: aarch64/product, priority: -5 }
+    - key: sle-16.0
+      name: SUSE Linux Enterprise 16.0 BCI
+      base_url: https://updates.suse.com/SUSE/Products/SLE-BCI/16.0
+      public_url: https://updates.suse.com/SUSE/Products/SLE-BCI/16.0
+      repositories:
+        - { key: sle-16.0-bci-x86_64, project: "SLE-BCI:16.0", name: x86_64, path: x86_64/product, priority: -5 }
+        - { key: sle-16.0-bci-aarch64, project: "SLE-BCI:16.0", name: aarch64, path: aarch64/product, priority: -5 }
+    - key: sle-15-sp7
+      name: SUSE Linux Enterprise 15 SP7 BCI
+      base_url: https://updates.suse.com/SUSE/Products/SLE-BCI/15-SP7
+      public_url: https://updates.suse.com/SUSE/Products/SLE-BCI/15-SP7
+      repositories:
+        - { key: sle-15-sp7-bci-x86_64, project: "SLE-BCI:15-SP7", name: x86_64, path: x86_64/product, priority: -5 }
+        - { key: sle-15-sp7-bci-aarch64, project: "SLE-BCI:15-SP7", name: aarch64, path: aarch64/product, priority: -5 }

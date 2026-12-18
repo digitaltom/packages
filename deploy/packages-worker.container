@@ -1,0 +1,18 @@
+# Sidekiq worker. Install: see deploy/README.md.
+[Unit]
+Description=Packages background worker
+
+[Container]
+Image=localhost/packages:latest
+ContainerName=packages-worker
+# Set the values after you copy this file to /etc/containers/systemd/.
+Environment=SECRET_KEY_BASE=
+Environment=MONGODB_URI=
+Environment=REDIS_URL=
+Exec=bundle exec sidekiq
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

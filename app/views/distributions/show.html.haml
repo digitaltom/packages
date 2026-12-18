@@ -1,0 +1,17 @@
+- content_for :title, "#{@distribution.name} - openSUSE packages"
+
+%main
+  %h1= @distribution.name
+  %dl.facts
+    %dt Key
+    %dd
+      %code= @distribution.key
+    %dt Packages
+    %dd= number_with_delimiter(@package_count)
+    - if @distribution.supported_until
+      %dt Support
+      %dd= support_tag(@distribution)
+
+  %h2 Repositories
+  = turbo_frame_tag "repositories", src: repositories_path(distro: @distribution.key), loading: :lazy, target: "_top" do
+    %p.muted Checking the repositories…

@@ -1,0 +1,6 @@
+# Recurring jobs for sidekiq-cron. Times are in the time zone of the Sidekiq process.
+sync_repositories:
+  cron: "*/10 * * * *"
+  class: SyncRepositoriesJob
+  queue: packages_sync
+  active_job: true

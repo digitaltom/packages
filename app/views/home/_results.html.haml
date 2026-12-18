@@ -1,0 +1,19 @@
+- if @result.total.zero?
+  %p.muted= @query.empty? ? "No packages." : "No packages match “#{@query}”."
+- else
+  %p.muted
+    = pluralize(number_with_delimiter(@result.total), "package")
+    - unless @query.empty?
+      match “#{@query}”.
+  %ol.packages
+    - @result.packages.each do |package|
+      %li
+        %h3= link_to package.name, package_path(package, distro: @distro, arch: @arch), data: { turbo_frame: "_top" }
+        %p= package.summary
+        %ul.versions
+          - newest_versions(package, @distributions, distro: @distro, arch: @arch).each do |distribution, build|
+            %li
+              %span.distro= link_to distribution.name, distribution, data: { turbo_frame: "_top" }
+              = build.version
+              = download_link(build, @repositories[build.repo])
+  = render "shared/pagination", total: @result.total, page: @result.page, per_page: @result.per_page

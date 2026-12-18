@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<repomd xmlns="http://linux.duke.edu/metadata/repo" xmlns:rpm="http://linux.duke.edu/metadata/rpm">
+  <revision>1700000500</revision>
+  <data type="primary">
+    <checksum type="sha512">abc123</checksum>
+    <open-checksum type="sha512">def456</open-checksum>
+    <location href="repodata/abc123-primary.xml.zst"/>
+    <timestamp>1700000500</timestamp>
+    <size>4242</size>
+    <open-size>9000</open-size>
+  </data>
+  <data type="filelists">
+    <checksum type="sha512">fff</checksum>
+    <location href="repodata/fff-filelists.xml.zst"/>
+  </data>
+</repomd>

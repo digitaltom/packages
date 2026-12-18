@@ -1,0 +1,16 @@
+- content_for :title, @query.present? ? "#{@query} - openSUSE packages" : "openSUSE packages"
+
+%main
+  %h1 openSUSE packages
+
+  = form_with url: root_path, method: :get, class: "search", role: "search",
+    data: { turbo_frame: "results", turbo_action: "advance", controller: "search", action: "input->search#submit" } do |form|
+    = form.search_field :q, value: @query, placeholder: "Search packages, for example vim or office",
+      autofocus: true, autocomplete: "off", "aria-label": "Search packages"
+    = form.select :distro, @distributions.map { [ it.name, it.key ] }, { include_blank: "All distributions", selected: @distro }, "aria-label": "Distribution"
+    = form.select :arch, @arches, { include_blank: "All architectures", selected: @arch }, "aria-label": "Architecture"
+
+  = turbo_frame_tag "results" do
+    = render "results" if @result
+
+  %p= link_to "Distributions and repositories", distributions_path

@@ -1,0 +1,4 @@
+-# The builds of one version: when it was released, and a download link per architecture.
+- released = builds.filter_map(&:build_time).max
+- arches = builds.sort_by(&:arch).map { |build| download_link(build, @repositories[build.repo], text: build.arch) || build.arch }
+.repo-meta= safe_join([ (safe_join([ "released ", time_tag(released) ]) if released), safe_join(arches, " ") ].compact, " · ")

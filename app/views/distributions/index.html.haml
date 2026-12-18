@@ -1,0 +1,6 @@
+- content_for :title, "Distributions - openSUSE packages"
+
+%main
+  %h1 Distributions
+  = turbo_frame_tag "repositories", src: repositories_path, target: "_top" do
+    %p.muted Checking the repositories…

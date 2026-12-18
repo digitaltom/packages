@@ -1,0 +1,3 @@
+%span.status{ class: status.parameterize }= status
+- if status == "failed"
+  .error= repository.error

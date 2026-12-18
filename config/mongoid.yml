@@ -1,0 +1,21 @@
+# All options: https://www.mongodb.com/docs/mongoid/current/configuration/
+development:
+  clients:
+    default:
+      uri: <%= ENV.fetch("MONGODB_URI") { "mongodb://localhost:27017/packages_development" } %>
+      options:
+        server_selection_timeout: 5
+
+# The specs delete all data in this database. Do not read MONGODB_URI here,
+# because dotenv loads the same .env in development and test.
+test:
+  clients:
+    default:
+      uri: mongodb://localhost:27017/packages_test
+      options:
+        server_selection_timeout: 5
+
+production:
+  clients:
+    default:
+      uri: <%= ENV.fetch("MONGODB_URI") { "mongodb://localhost:27017/packages_production" } %>

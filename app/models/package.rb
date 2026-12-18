@@ -1,0 +1,49 @@
+# One document per package name. RepositoryImport writes these documents with
+# bulk writes, which skip Mongoid callbacks and validations.
+class Package
+  include Mongoid::Document
+  include Mongoid::Timestamps
+
+  field :name, type: String
+  field :name_key, type: String
+  field :name_tokens, type: Array, default: []
+  field :summary, type: String
+  field :description, type: String
+  field :license, type: String
+  field :url, type: String
+  # Priority of the repository that supplied summary, description, license and url.
+  field :metadata_priority, type: Integer
+
+  embeds_many :builds
+
+  index({ name_key: 1 }, unique: true)
+  index({ name_tokens: 1 })
+  index({ "builds.repo" => 1 })
+  index({ "builds.distro" => 1, "builds.arch" => 1 })
+  index({ "builds.arch" => 1 })
+  index({ name: "text", summary: "text" }, weights: { name: 10, summary: 2 }, name: "package_text")
+
+  before_validation do
+    self.name_key = self.class.key_for(name)
+    self.name_tokens = self.class.tokens_for(name)
+  end
+
+  def self.key_for(name)
+    name.to_s.downcase
+  end
+
+  # The parts of the name, split on - _ . +, and every suffix of each part
+  # with at least 3 characters, so that a search for "office" finds
+  # "libreoffice".
+  def self.tokens_for(name)
+    key_for(name).split(/[-_.+]/).reject(&:empty?).flat_map do |part|
+      (0..[ part.length - 3, 0 ].max).map { part[it..] }
+    end.uniq
+  end
+
+  def to_param = name
+
+  def distros
+    builds.map(&:distro).uniq.sort
+  end
+end

@@ -1,0 +1,47 @@
+- content_for :title, "#{@package.name} - openSUSE packages"
+
+%main
+  %h1= @package.name
+  %p.summary= @package.summary
+  = simple_format(@package.description)
+  %dl.facts
+    %dt License
+    %dd= @package.license
+    - if web_url?(@package.url)
+      %dt Homepage
+      %dd= link_to @package.url, @package.url, rel: "nofollow noopener"
+    %dt API
+    %dd= link_to "JSON", api_v1_package_path(@package.name)
+
+  %h2 Builds
+  = form_with url: package_path(@package), method: :get, class: "search",
+    data: { turbo_frame: "builds", turbo_action: "advance", controller: "search", action: "change->search#submit" } do |form|
+    = form.select :distro, @distros.map { [ @distributions[it]&.name || it, it ] },
+      { include_blank: "All distributions", selected: @distro }, "aria-label": "Distribution"
+    = form.select :arch, @arches, { include_blank: "All architectures", selected: @arch }, "aria-label": "Architecture"
+
+  = turbo_frame_tag "builds", target: "_top" do
+    - if @groups.empty?
+      %p.muted No builds match these filters.
+    - else
+      - @groups.each do |distro, repositories|
+        - distribution = @distributions[distro]
+        %section.repo-group
+          %h3
+            = distribution ? link_to(distribution.name, distribution) : distro
+            = support_tag(distribution) if distribution
+          %ul.repo-list
+            - repositories.each do |repo, versions|
+              %li
+                .repo-line
+                  %strong= versions.first.first.version_release
+                  = link_to repo, repository_path(repo), class: "muted"
+                = render "builds", builds: versions.first
+                - if versions.size > 1
+                  %details.older
+                    %summary= pluralize(versions.size - 1, "older version")
+                    %ul
+                      - versions.drop(1).each do |builds|
+                        %li
+                          = builds.first.version_release
+                          = render "builds", builds:
