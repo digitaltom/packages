@@ -3,7 +3,9 @@
 Description=Packages background worker
 
 [Container]
-Image=localhost/packages:latest
+# The image from the image job in .github/workflows/ci.yml. Each start pulls a newer image if there is one.
+Image=ghcr.io/digitaltom/packages:latest
+Pull=newer
 ContainerName=packages-worker
 # Set the values after you copy this file to /etc/containers/systemd/.
 Environment=SECRET_KEY_BASE=
@@ -13,6 +15,8 @@ Exec=bundle exec sidekiq
 
 [Service]
 Restart=always
+# The first start downloads the whole image.
+TimeoutStartSec=900
 
 [Install]
 WantedBy=multi-user.target
