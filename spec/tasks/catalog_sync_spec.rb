@@ -11,15 +11,6 @@ RSpec.describe "catalog:sync" do
     end
   end
 
-  def capture_stdout
-    output = StringIO.new
-    $stdout = output
-    yield
-    output.string
-  ensure
-    $stdout = STDOUT
-  end
-
   def sync(*keys) = Rake::Task["catalog:sync"].execute(Rake::TaskArguments.new([ :key ], keys))
 
   it "imports the given repositories" do

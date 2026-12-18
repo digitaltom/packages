@@ -48,7 +48,11 @@ class Build
   def changelog = (Changelog.where(repo:, source_rpm:).first if source_rpm)
 
   # The advisories of the repository that released this package, newest first.
-  def advisories = Advisory.where(repo:, "packages.name" => name).order(issued_at: :desc)
+  # Only the fields that the detail pane shows.
+  def advisories
+    Advisory.where(repo:, "packages.name" => name).order(issued_at: :desc)
+      .only(:advisory_id, :severity, :issued_at, :title, :references)
+  end
 
   # repository: the Repository of this build, or nil if it is gone.
   def download_url(repository)

@@ -4,15 +4,6 @@ require "rake"
 RSpec.describe "catalog:status" do
   before(:all) { Rails.application.load_tasks if Rake::Task.tasks.empty? }
 
-  def capture_lines(strip: true)
-    output = StringIO.new
-    $stdout = output
-    yield
-    output.string.lines.map { strip ? it.strip : it }
-  ensure
-    $stdout = STDOUT
-  end
-
   def repository(key, checksum, status: "ok", error: nil, distro: "tumbleweed")
     Repository.create!(key:, distribution: distribution(distro), project: key, name: "oss", base_url: "https://example.org/#{key}",
       status:, error:, repomd_checksum: checksum, package_count: 52_890,
@@ -34,7 +25,7 @@ RSpec.describe "catalog:status" do
       instance_double(Repodata::RepomdFile, checksum: changed ? "b" : "a", published_at: changed ? Time.utc(2026, 12, 17, 10) : nil)
     end
 
-    lines = capture_lines { Rake::Task["catalog:status"].execute }
+    lines = capture_stdout { Rake::Task["catalog:status"].execute }.lines.map(&:strip)
 
     expect(lines[0].split(/\s{2,}/)).to eq([ "REPOSITORY", "PACKAGES", "UPDATED AT", "SYNCED AT", "STATUS" ])
     expect(lines[1..2]).to eq([ "", "openSUSE Tumbleweed" ])
@@ -53,7 +44,7 @@ RSpec.describe "catalog:status" do
     repository("a-repository-key-that-is-longer-than-26-characters", "a")
     allow(Repodata).to receive(:repomd).and_return(instance_double(Repodata::RepomdFile, checksum: "a", published_at: nil))
 
-    header, *rows = capture_lines(strip: false) { Rake::Task["catalog:status"].execute }.grep(/PACKAGES|52890/)
+    header, *rows = capture_stdout { Rake::Task["catalog:status"].execute }.lines.grep(/PACKAGES|52890/)
 
     expect(rows.size).to eq(2)
     expect(rows.map { it.index("52890") + "52890".length }).to all(eq(header.index("PACKAGES") + "PACKAGES".length))

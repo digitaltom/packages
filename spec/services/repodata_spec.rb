@@ -191,9 +191,7 @@ RSpec.describe Repodata do
   describe ".repomd" do
     it "returns the location and checksum of primary.xml" do
       body = file_fixture("repodata/repomd.xml").read
-      response = instance_double(Net::HTTPOK)
-      allow(response).to receive(:read_body).and_yield(body)
-      allow(described_class).to receive(:request).with("https://example.org/repo/repodata/repomd.xml").and_yield(response)
+      stub_download("https://example.org/repo/repodata/repomd.xml", body)
 
       expect(described_class.repomd("https://example.org/repo")).to have_attributes(
         checksum: Digest::SHA256.hexdigest(body), published_at: Time.at(1_700_000_500).utc,

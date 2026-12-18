@@ -54,7 +54,7 @@
             %article.entry
               %p
                 %strong= advisory.advisory_id
-                = tag.span(advisory.severity, class: "badge #{advisory.severity}") if advisory.severity
+                = badge(advisory.severity)
                 %span.muted= time_tag(advisory.issued_at)
               %p= advisory.title
               - if (links = advisory.references.select { web_url?(it["href"]) }).any?

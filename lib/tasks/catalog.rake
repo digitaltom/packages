@@ -27,18 +27,18 @@ namespace :catalog do
 
     # The result and the counts of each repository, then their totals. Only an
     # import has counts: an unchanged repository downloads nothing.
-    keys = repositories.map(&:key)
-    counts = Repository.where(:key.in => keys).pluck(:key, :package_count).to_h
+    # Each import updates its repository in memory, package_count included.
     columns = %i[downloaded packages_added packages_removed builds_added builds_removed]
     cells = ->(stats) { stats ? [ ActiveSupport::NumberHelper.number_to_human_size(stats[:downloaded]), *stats.values_at(*columns.drop(1)) ] : [ "" ] * 5 }
     totals = columns.to_h { |column| [ column, imports.sum { it.stats&.fetch(column).to_i } ] }
-    rows = keys.zip(results, imports).map { |key, result, import| [ key, result, counts[key], *cells[import.stats] ] }
-    format = "%-#{[ "REPOSITORY", *keys ].map(&:length).max}s  %-10s %9s %10s %10s %10s %10s %10s\n"
+    rows = repositories.zip(results, imports).map { |repository, result, import| [ repository.key, result, repository.package_count, *cells[import.stats] ] }
+    format = "%-#{[ "REPOSITORY", *repositories.map(&:key) ].map(&:length).max}s  %-10s %9s %10s %10s %10s %10s %10s\n"
     puts
     printf format, "REPOSITORY", "RESULT", "PACKAGES", "DOWNLOAD", "+PACKAGES", "-PACKAGES", "+BUILDS", "-BUILDS"
     rows.each { printf format, *it }
-    printf format, "total", "", counts.values.sum(&:to_i), *cells[totals]
-    puts "", "#{Package.count} #{"package".pluralize(Package.count)} in the catalog"
+    printf format, "total", "", repositories.sum { it.package_count.to_i }, *cells[totals]
+    count = Package.count
+    puts "", "#{count} #{"package".pluralize(count)} in the catalog"
     exit 1 if results.include?(:failed)
   end
 

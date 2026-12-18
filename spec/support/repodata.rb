@@ -1,9 +1,14 @@
 module RepodataHelpers
   # Makes Repodata.request for url answer with these chunks of the body.
   def stub_download(url, *chunks)
+    allow(Repodata).to receive(:request).with(url).and_yield(http_response(*chunks))
+  end
+
+  # A response that yields these chunks of the body to read_body.
+  def http_response(*chunks)
     response = instance_double(Net::HTTPOK)
     chunks.inject(allow(response).to(receive(:read_body))) { |stub, chunk| stub.and_yield(chunk) }
-    allow(Repodata).to receive(:request).with(url).and_yield(response)
+    response
   end
 
   # A Repodata::DataFile at href, with the size and SHA-256 checksum of body.

@@ -17,9 +17,9 @@ module ApplicationHelper
     build.package_size ? safe_join([ link, tag.span(number_to_human_size(build.package_size), class: "size") ], " ") : link
   end
 
-  # The tier of a repository (official, devel or third-party) as a badge.
-  def tier_badge(tier)
-    tag.span(tier, class: "badge #{tier}") if tier.present?
+  # A pill with the text, such as a tier (official, devel or third-party) or an advisory severity.
+  def badge(text)
+    tag.span(text, class: "badge #{text}") if text.present?
   end
 
   # The inner SVG markup of each icon, drawn on 16 by 16 pixels.
@@ -64,9 +64,10 @@ module ApplicationHelper
   # system does not have. repositories: { key => Repository }.
   def install_command(name, builds, repositories)
     install = "sudo zypper install #{Shellwords.escape(name)}"
-    return install if builds.any? { it.tier == "official" }
+    build = preferred_build(builds)
+    return install if build.nil? || build.tier == "official"
 
-    repository = repositories[preferred_build(builds)&.repo] or return install
+    repository = repositories[build.repo] or return install
     "#{addrepo_command(repository)}\n#{install}"
   end
 

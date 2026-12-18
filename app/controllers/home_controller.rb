@@ -41,7 +41,7 @@ class HomeController < ApplicationController
   # has no build for the selection, the first offered option takes its place.
   def choose_builds
     builds = @package.builds
-    @build_distros = @distributions.map(&:key) & builds.map(&:distro)
+    @build_distros = @distributions.map(&:key) & @package.distros
     @distro = @distro.presence_in(@build_distros) || @build_distros.first
     @build_arches = @distro ? ARCHES.select { |arch| builds.any? { it.matches?(@distro, arch) } } : []
     @arch = [ @arch, "x86_64" ].find { @build_arches.include?(it) } || @build_arches.first

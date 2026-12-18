@@ -19,5 +19,6 @@ class Advisory
   field :packages, type: Array, default: []
 
   index({ repo: 1, advisory_id: 1 }, unique: true)
-  index({ "packages.name" => 1 })
+  # For Build#advisories.
+  index({ "packages.name" => 1, repo: 1, issued_at: -1 })
 end

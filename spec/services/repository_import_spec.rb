@@ -22,9 +22,7 @@ RSpec.describe RepositoryImport do
       raise Repodata::NotFound, "GET #{url} returned 404" if url.end_with?("repomd.xml.key") && !signing_key
 
       served["repomd.xml.key"] = signing_key
-      response = instance_double(Net::HTTPOK)
-      allow(response).to receive(:read_body).and_yield(served.fetch(File.basename(url)))
-      block.call(response)
+      block.call(http_response(served.fetch(File.basename(url))))
     end
   end
 
