@@ -2,6 +2,8 @@ class HomeController < ApplicationController
   # The architectures that the detail pane offers. Other RPM architectures, such as
   # i586 in the Tumbleweed repository, are extra builds and noarch matches all.
   ARCHES = %w[aarch64 ppc64le s390x x86_64].freeze
+  # How many advisories the landing page lists.
+  LATEST_UPDATES = 15
 
   def show
     @distributions = Distribution.ordered.to_a
@@ -9,12 +11,12 @@ class HomeController < ApplicationController
     # in the detail pane has one of each: the selection, else the remembered one, else a default.
     distro = remembered(:distro)
     @distro = (@distributions.find { it.key == distro } || @distributions.first)&.key
-    @arch = [ remembered(:arch), client_arch, "x86_64" ].find { ARCHES.include?(it) }
-    # The first visit lists nothing. A submitted search with an empty field lists all packages.
-    return unless params.key?(:q)
-
-    remember_search
+    @arch = preferred_arch(ARCHES, remembered(:arch))
+    remember_search if params.key?(:q)
     @query = PackageSearch.clean(params[:q])
+    # Without a search term, the page is a landing page with the latest updates.
+    return latest_updates if @query.empty?
+
     # The words that the result list and the detail pane mark.
     @words = @query.split
     # A click in the result list loads only the detail pane, so the search does not run again.
@@ -35,6 +37,14 @@ class HomeController < ApplicationController
   end
 
   private
+
+  # The newest advisories, with the distribution of the repository of each: { repo => Distribution }.
+  def latest_updates
+    @updates = Advisory.latest(LATEST_UPDATES)
+    distributions = @distributions.index_by(&:key)
+    @update_distributions = Repository.where(:key.in => @updates.map(&:repo).uniq).pluck(:key, :distro).to_h { |key, distro| [ key, distributions[distro] ] }
+    @update_changelogs = Advisory.changelogs(@updates)
+  end
 
   # The detail pane offers only the distributions that have builds of the
   # package, and the architectures that its builds there match. If the package
@@ -60,10 +70,5 @@ class HomeController < ApplicationController
     return cookies[name] unless params.key?(name)
 
     cookies.permanent[name] = params[name].to_s
-  end
-
-  # ponytail: Chrome reports "Linux x86_64" on every Linux machine. Read the Sec-CH-UA-Arch client hint if ARM users get the wrong default.
-  def client_arch
-    request.user_agent.to_s[/\bLinux (\w+)/, 1]
   end
 end

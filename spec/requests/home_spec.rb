@@ -72,7 +72,8 @@ RSpec.describe "Home page" do
     get root_path(q: "vim")
 
     expect(response.body).to include(%(href="https://mirror.example.org/tw/x86_64/vim-9.2-1.x86_64.rpm"),
-      %(aria-label="Download vim-9.2-1.x86_64.rpm"), ">vim-9.2-1.x86_64.rpm</a>", %(<span class="size">3.45 MB</span>), %(<span class="muted">· devel</span>))
+      %(aria-label="Download vim-9.2-1.x86_64.rpm"), ">vim-9.2-1.x86_64.rpm</a>", %(<span class="size">3.45 MB</span>), %(<span class="badge devel" title="This repository is not officially supported by openSUSE.">devel</span>),
+      %(<p class="note">This package is not officially supported by openSUSE.</p>))
   end
 
   it "shows the newest build of the selected distribution and architecture" do
@@ -196,7 +197,8 @@ RSpec.describe "Home page" do
     Package.create!(name: "gdb-next", builds: [ { repo: "devel-tools", distro: "tumbleweed", arch: "x86_64", tier: "devel" } ])
 
     get root_path(q: "vim")
-    expect(response.body).to include(">sudo zypper install vim<")
+    expect(response.body).to include(">sudo zypper install vim<", %(<span class="badge official">official</span>))
+    expect(response.body).not_to include("not officially supported")
 
     get root_path(q: "gdb-next")
     expect(response.body).to include(">sudo zypper addrepo --refresh https://example.org/devel-tools devel-tools\nsudo zypper install gdb-next<")
@@ -221,33 +223,47 @@ RSpec.describe "Home page" do
     expect(response.body).to include(%(<a href="/?pkg=vim-data&amp;q=vim">), "› “vim”")
   end
 
-  it "lists all packages for an empty search, but none on the first visit" do
-    Package.create!(name: "vim", summary: "Vi IMproved", builds: [ { repo: "tw", distro: "tumbleweed", arch: "x86_64" } ])
+  it "shows the landing page with the latest updates without a search term" do
+    Package.create!(name: "vim", summary: "Vi IMproved", builds: [ { repo: "tw", distro: "tumbleweed", arch: "aarch64",
+      version: "9.2", release: "1", source_rpm: "vim-9.2-1.src.rpm" } ])
+    Changelog.create!(repo: "tw", source_rpm: "vim-9.2-1.src.rpm", entries: [ { "author" => "Ann", "date" => Time.utc(2026, 3, 4), "text" => "- Fix bsc#1" } ])
+    Repository.create!(key: "tw", distribution: distribution("tumbleweed"), project: "openSUSE:Factory", name: "oss", base_url: "https://example.org/tw")
+    Advisory.create!(repo: "tw", advisory_id: "openSUSE-SU-2026:0001-1", severity: "critical", title: "Security update for vim",
+      issued_at: 2.days.ago, packages: [ { "name" => "vim", "arch" => "aarch64", "version" => "9.2", "release" => "1" }, { "name" => "vim-data" } ])
+    Advisory.create!(repo: "tw", advisory_id: "openSUSE-RU-2026:0002-1", title: "Recommended update for curl", issued_at: 1.day.ago)
+    Advisory.create!(repo: "tw", advisory_id: "no-date", title: "Undated update")
+    Advisory.create!(repo: "gone", advisory_id: "openSUSE-RU-2026:0003-1", title: "Recommended update for nano-doc",
+      issued_at: 3.days.ago, packages: [ { "name" => "nano-doc", "arch" => "noarch" } ])
 
-    get root_path(q: "")
-    expect(response.body).to include("1 package", "Vi IMproved")
+    [ root_path, root_path(q: " ") ].each do |path|
+      get path
 
-    get root_path
-    expect(response.body).not_to include("Vi IMproved")
+      expect(response.body).to include("Latest updates", %(<a data-turbo-frame="_top" href="/?arch=aarch64&amp;distro=tumbleweed&amp;pkg=vim&amp;q=vim">Security update for vim</a>),
+        %(<span class="badge critical">critical</span>), "openSUSE Tumbleweed ·",
+        %(href="/?pkg=nano-doc&amp;q=nano-doc">Recommended update for nano-doc</a>), "<summary>Changelog</summary>", ">bsc#1</a>")
+      expect(response.body.scan("<summary>Changelog</summary>").size).to eq(1)
+      expect(response.body.index("Recommended update for curl")).to be < response.body.index("Security update for vim")
+      expect(response.body).not_to include("Vi IMproved", "Undated update", %(href="/?pkg=&amp;q="))
+    end
   end
 
-  it "shows the changelog and the advisories of the shown build in closed sections" do
+  it "shows the changelog of the shown build in a closed section, with links for its references" do
     Distribution.create!(key: "tumbleweed", name: "openSUSE Tumbleweed", position: 0)
     Package.create!(name: "vim", builds: [ { name: "vim", repo: "tw", distro: "tumbleweed", arch: "x86_64", source_rpm: "vim-9.2-1.src.rpm" } ])
-    Changelog.create!(repo: "tw", source_rpm: "vim-9.2-1.src.rpm", entries: [ { "author" => "Ann", "date" => Time.utc(2026, 3, 4, 12), "text" => "- Update to 9.2" } ])
-    Advisory.create!(repo: "tw", advisory_id: "openSUSE-SU-2026:0001-1", severity: "important", title: "Security update for vim",
-      issued_at: 2.days.ago, packages: [ { "name" => "vim" } ],
-      references: [ { "id" => "CVE-2026-1", "href" => "https://example.org/cve" }, { "id" => "bad", "href" => "javascript:alert(1)" } ])
-    Advisory.create!(repo: "other", advisory_id: "openSUSE-SU-2026:0002-1", packages: [ { "name" => "vim" } ])
+    Changelog.create!(repo: "tw", source_rpm: "vim-9.2-1.src.rpm", entries: [ { "author" => "Ann", "date" => Time.utc(2026, 3, 4, 12),
+      "text" => "- Update to 9.2 <b>\n  * bsc#1200001, boo#7, cve-2026-1234\n  * gh#vim/vim#42\n  * see https://example.org/a?b=1&c=2." } ])
 
     get root_path(q: "vim")
 
-    expect(response.body).to include("<summary>Package Changelog</summary>", %(<time datetime="2026-03-04">2026-03-04</time>), "- Update to 9.2", "Advisories\n<span class=\"muted\">1</span>\n</summary>",
-      "Security update for vim", %(href="https://example.org/cve"))
-    expect(response.body).not_to include("openSUSE-SU-2026:0002-1", "javascript:")
+    expect(response.body).to include("<summary>Package Changelog</summary>", %(<time datetime="2026-03-04">2026-03-04</time>), "- Update to 9.2 &lt;b&gt;",
+      %(<a target="_blank" rel="nofollow noopener" href="https://bugzilla.suse.com/show_bug.cgi?id=1200001">bsc#1200001</a>),
+      %(href="https://bugzilla.suse.com/show_bug.cgi?id=7">boo#7</a>),
+      %(href="https://www.suse.com/security/cve/CVE-2026-1234/">cve-2026-1234</a>),
+      %(href="https://github.com/vim/vim/issues/42">gh#vim/vim#42</a>),
+      %(href="https://example.org/a?b=1&amp;c=2">https://example.org/a?b=1&amp;c=2</a>.))
   end
 
-  it "shows no changelog or advisory sections without data" do
+  it "shows no changelog section without data" do
     Package.create!(name: "vim", builds: [ { name: "vim", repo: "tw", distro: "tumbleweed", arch: "x86_64" } ])
 
     get root_path(q: "vim")

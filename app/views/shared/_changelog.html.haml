@@ -1,0 +1,9 @@
+-# The entries of a changelog, newest first, in a section that is closed by default.
+%details.more
+  %summary= title
+  - changelog.entries.each do |entry|
+    %article.entry
+      %p.muted
+        = tag.time(entry["date"].to_date.iso8601, datetime: entry["date"].to_date.iso8601)
+        = entry["author"]
+      %pre= link_references(entry["text"])

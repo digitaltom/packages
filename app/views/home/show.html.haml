@@ -3,8 +3,10 @@
 %main
   %header.top
     %h1
-      = image_tag "/icon.svg", alt: "", class: "logo", width: 40, height: 40
-      openSUSE packages
+      -# Leads to the landing page, without a search.
+      = link_to root_path, class: "home" do
+        = image_tag "/icon.svg", alt: "", class: "logo", width: 40, height: 40
+        openSUSE packages
     %nav
       Search across
       -# "any openSUSE" holds third-party repositories, not a distribution.
@@ -17,8 +19,9 @@
       = icon(:search)
       = form.search_field :q, value: @query, placeholder: "Search packages, for example vim or office",
         autofocus: true, autocomplete: "off", "aria-label": "Search packages", data: { search_target: "query" }
-      %span.count#result-count= result_count(@result)
+      %span.count#result-count= result_count(@result&.total)
       %button.clear{ type: "button", title: "Clear search", "aria-label": "Clear search", data: { action: "search#clear" } }= icon(:clear)
 
   = turbo_frame_tag "results" do
     = render "results" if @result
+    = render "landing" if @updates

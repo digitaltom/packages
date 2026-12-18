@@ -4,8 +4,8 @@ module ApplicationHelper
   # newest build of the devel and third-party repositories.
   def preferred_build(builds) = builds.max_by { [ it.tier == "official" ? 1 : 0, it.build_time || Time.at(0) ] }
 
-  # The number of packages that a search found, or nil before the first search.
-  def result_count(result) = (pluralize(number_with_delimiter(result.total), "package") if result)
+  # A number of packages, such as 1,234 packages, or nil without one.
+  def result_count(total) = (pluralize(number_with_delimiter(total), "package") if total)
 
   # A link to the RPM file of a build, with the text, by default the file name,
   # and the size of the file after it. Nothing if the build has no file path
@@ -17,10 +17,16 @@ module ApplicationHelper
     build.package_size ? safe_join([ link, tag.span(number_to_human_size(build.package_size), class: "size") ], " ") : link
   end
 
-  # A pill with the text, such as a tier (official, devel or third-party) or an advisory severity.
-  def badge(text)
-    tag.span(text, class: "badge #{text}") if text.present?
+  # A pill with the text, such as a tier (official, devel or third-party) such as official.
+  def badge(text, title: nil)
+    tag.span(text, class: "badge #{text}", title:) if text.present?
   end
+
+  # A note for a package or repository of the devel or third-party tier, else nil.
+  def tier_note(tier, subject = "package") = ("This #{subject} is not officially supported by openSUSE." if tier.present? && tier != "official")
+
+  # The tier as a badge, with the tier note about the repository as its tooltip.
+  def tier_badge(tier) = badge(tier, title: tier_note(tier, "repository"))
 
   # The inner SVG markup of each icon, drawn on 16 by 16 pixels.
   ICONS = {
@@ -75,6 +81,29 @@ module ApplicationHelper
   def support_tag(distribution)
     label = distribution.support_label or return
     tag.span(label, class: distribution.end_of_life? ? "status end-of-life" : "muted")
+  end
+
+  # Web addresses and bug, CVE and GitHub references in changelog text, such
+  # as https://example.org, bsc#1234567, CVE-2026-1234 or gh#owner/repo#12.
+  # A web address does not end with a punctuation mark.
+  REFERENCE = %r{\b(?:(https?://[^\s<>"']*[^\s<>"'.,;:!?)\]])|(?:bsc|bnc|boo)#(\d+)|(CVE-\d{4}-\d+)|gh#([\w.-]+/[\w.-]+)#(\d+))}i
+
+  # The text, escaped, with each reference as a link that opens in a new tab.
+  def link_references(text)
+    text = text.to_s
+    parts = []
+    position = 0
+    text.scan(REFERENCE) do
+      match = $~
+      reference, url, bug, cve, repo, issue = match.to_a
+      url ||= if bug then "https://bugzilla.suse.com/show_bug.cgi?id=#{bug}"
+      elsif cve then "https://www.suse.com/security/cve/#{cve.upcase}/"
+      else "https://github.com/#{repo}/issues/#{issue}"
+      end
+      parts << text[position...match.begin(0)] << link_to(reference, url, target: "_blank", rel: "nofollow noopener")
+      position = match.end(0)
+    end
+    safe_join(parts << text[position..])
   end
 
   # Only http and https links, because package metadata comes from the repositories.

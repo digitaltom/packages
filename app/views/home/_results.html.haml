@@ -1,5 +1,5 @@
 -# The count in the search field is outside this frame. Turbo runs the stream when it enters the page.
-= turbo_stream.update "result-count", result_count(@result)
+= turbo_stream.update "result-count", result_count(@result.total)
 - if @result.total.zero?
   %p.muted= @query.empty? ? "No packages." : "No packages match “#{@query}”."
 - else

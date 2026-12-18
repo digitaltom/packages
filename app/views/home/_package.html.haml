@@ -1,6 +1,7 @@
 -# The detail pane. A click in the result list reloads only this frame.
 = turbo_frame_tag "package" do
   - repositories = @package.repositories
+  - build = preferred_build(@builds)
   %section.detail{ "aria-label": "Package" }
     %h2= link_to mark_words(@package.name, @words), package_path(@package, distro: @distro, arch: @arch), data: { turbo_frame: "_top" }
     %p.muted= mark_words(@package.summary, @words)
@@ -17,10 +18,12 @@
           { selected: @distro, disabled: @distributions.map(&:key) - @build_distros }, "aria-label": "Distribution"
         = form.select :arch, HomeController::ARCHES,
           { selected: @arch, disabled: HomeController::ARCHES - @build_arches }, "aria-label": "Architecture"
+      - if (note = tier_note(build&.tier))
+        %p.note= note
       = render "shared/commands", command: install_command(@package.name, @builds, repositories)
     - else
       %p.muted No build for a listed distribution and architecture.
-    - if (build = preferred_build(@builds))
+    - if build
       %dl.facts
         %dt Version
         %dd
@@ -30,32 +33,10 @@
         %dt Repository
         %dd
           = link_to build.repo, repository_path(build.repo), data: { turbo_frame: "_top" }
-          - if build.tier.present?
-            %span.muted · #{build.tier}
+          = tier_badge(build.tier)
         - if (download = download_link(build, repositories[build.repo]))
           %dt Download
           %dd.download-row= download
       -# Closed by default. A click on the summary shows the content.
       - if (changelog = build.changelog)&.entries.present?
-        %details.more
-          %summary Package Changelog
-          - changelog.entries.each do |entry|
-            %article.entry
-              %p.muted
-                = tag.time(entry["date"].to_date.iso8601, datetime: entry["date"].to_date.iso8601)
-                = entry["author"]
-              %pre= entry["text"]
-      - if (advisories = build.advisories.to_a).any?
-        %details.more
-          %summary
-            Advisories
-            %span.muted= advisories.size
-          - advisories.each do |advisory|
-            %article.entry
-              %p
-                %strong= advisory.advisory_id
-                = badge(advisory.severity)
-                %span.muted= time_tag(advisory.issued_at)
-              %p= advisory.title
-              - if (links = advisory.references.select { web_url?(it["href"]) }).any?
-                %p.muted= safe_join(links.map { link_to it["id"], it["href"], rel: "nofollow noopener", data: { turbo_frame: "_top" } }, ", ")
+        = render "shared/changelog", changelog:, title: "Package Changelog"

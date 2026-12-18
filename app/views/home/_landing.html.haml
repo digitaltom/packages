@@ -1,0 +1,32 @@
+-# The page without a search term: what the catalog offers and the latest updates.
+-# The count in the search field is outside this frame. Turbo runs the stream when it enters the page.
+= turbo_stream.update "result-count", ""
+%section.landing
+  %p.lead
+    Search the packages of the openSUSE distributions in one place: the official repositories,
+    the devel projects of the
+    = link_to "Open Build Service", "https://build.opensuse.org/", target: "_blank", rel: "noopener"
+    and third-party repositories such as
+    = succeed "." do
+      = link_to "Packman", "http://packman.links2linux.org/", target: "_blank", rel: "noopener"
+  %ul
+    %li See which distributions and architectures have a package, and in which version.
+    %li Copy the zypper commands that install it. If no official repository has the package, the commands add its repository first.
+    %li Read the changelog of a package and download its RPM file.
+  - if @updates.any?
+    %h2 Latest updates
+    %ul.updates
+      - @updates.each do |advisory|
+        - package = advisory.packages.first || {}
+        - distribution = @update_distributions[advisory.repo]
+        -# The detail pane opens on the distribution and architecture of the update. noarch is no choice there.
+        - url = root_path({ q: package["name"], pkg: package["name"], distro: distribution&.key,
+          arch: package["arch"].presence_in(HomeController::ARCHES) }.compact)
+        %li
+          -# A full page visit: it puts the search in the address bar and scrolls to the top.
+          = link_to_if package["name"], advisory.title.presence || advisory.advisory_id, url, data: { turbo_frame: "_top" }
+          = badge(advisory.severity)
+          %span.muted
+            = safe_join([ distribution&.name, time_tag(advisory.issued_at) ].compact, " · ")
+          - if (changelog = @update_changelogs[advisory])&.entries.present?
+            = render "shared/changelog", changelog:, title: "Changelog"
