@@ -365,3 +365,50 @@ RSpec.describe "OpenSearch description" do
     expect(response.body).to include(%(href="/opensearch.xml" rel="search"))
   end
 end
+
+RSpec.describe "Updates feed" do
+  before do
+    { "tw" => "tumbleweed", "leap" => "leap-16.0" }
+      .each { |key, distro| Repository.create!(key:, distribution: distribution(distro), project: key, name: key, base_url: "https://example.org/#{key}") }
+    Advisory.create!(repo: "leap", advisory_id: "leap-1", title: "Security update for vim", description: "Fixes CVE-2026-1.",
+      issued_at: 2.days.ago, packages: [ { "name" => "vim", "arch" => "x86_64" } ])
+    Advisory.create!(repo: "leap", advisory_id: "leap-2", title: "Recommended update for curl", issued_at: 3.days.ago, packages: [ { "name" => "curl" } ])
+    { "vim" => 1, "curl" => 2 }.each do |name, hours|
+      Package.create!(name:, builds: [ { name:, repo: "tw", distro: "tumbleweed", arch: "x86_64", version: "2.0", source_rpm: "#{name}-2.0-1.1.src.rpm",
+        version_changed_at: hours.hours.ago } ])
+    end
+    Changelog.create!(repo: "tw", source_rpm: "vim-2.0-1.1.src.rpm", entries: [ { "author" => "a", "date" => 1.hour.ago, "text" => "- Update to 2.0" } ])
+  end
+
+  def entries = Nokogiri::XML(response.body).remove_namespaces!.xpath("//entry").map { it.at("title").text }
+
+  it "lists the patch advisories and new versions of the landing page, newest first, with absolute links" do
+    get feed_path
+
+    expect(response.media_type).to eq("application/atom+xml")
+    expect(entries).to eq([ "vim 2.0 · openSUSE Tumbleweed", "curl 2.0 · openSUSE Tumbleweed",
+      "Patch advisory: Security update for vim · openSUSE Leap 16.0", "Patch advisory: Recommended update for curl · openSUSE Leap 16.0" ])
+    expect(response.body).to include("- Update to 2.0", "CVE-2026-1", %(href="http://www.example.com/?arch=x86_64&amp;distro=leap-16.0&amp;pkg=vim&amp;q=vim"))
+  end
+
+  it "filters by distribution and package, and does not change the remembered selection" do
+    get feed_path(distro: "leap-16.0")
+    expect(entries).to eq([ "Patch advisory: Security update for vim · openSUSE Leap 16.0", "Patch advisory: Recommended update for curl · openSUSE Leap 16.0" ])
+    expect(response.cookies).not_to have_key("updates")
+
+    get feed_path(pkg: "VIM")
+    expect(entries).to eq([ "vim 2.0 · openSUSE Tumbleweed", "Patch advisory: Security update for vim · openSUSE Leap 16.0" ])
+    expect(response.body).to include("<title>openSUSE packages: updates of vim</title>")
+
+    get feed_path(pkg: "missing")
+    expect(response).to have_http_status(:not_found)
+  end
+
+  it "is linked from the landing page with its selection, and from the package page with the package" do
+    get root_path(updates: "leap-16.0")
+    expect(response.body).to include(%(href="/updates.atom?distro=leap-16.0" rel="alternate"), %(aria-label="Atom feed of these updates" href="/updates.atom?distro=leap-16.0"))
+
+    get package_path("vim")
+    expect(response.body).to include(%(href="/updates.atom?pkg=vim" rel="alternate"))
+  end
+end

@@ -95,7 +95,9 @@ mark { background: color-mix(in srgb, #f2c94c 18%, transparent); color: inherit;
 .landing .lead { font-size: 1.15rem; }
 .landing h2 { font-size: 1.2rem; margin-top: 2rem; }
 .updates-filter { align-items: center; justify-content: space-between; margin-top: 2rem; }
-.updates-filter h2 { margin: 0; }
+.updates-filter h2 { display: flex; align-items: center; gap: 0.4rem; margin: 0; }
+.updates-filter .feed { display: flex; }
+.updates-filter .feed .icon { margin: 0; }
 .updates { list-style: none; padding: 0; margin: 0; }
 .updates li { padding: 0.5rem 0; border-bottom: 1px solid var(--line); }
 .updates .muted { display: block; font-size: 0.85rem; }

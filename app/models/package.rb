@@ -44,16 +44,17 @@ class Package
   # How far back Package.version_updates looks.
   VERSION_UPDATE_PERIOD = 7.days
 
-  # The newest version updates in these repositories, newest first: one Build
+  # The newest version updates in these repositories, of all packages or of the
+  # package with this name_key, newest first: one Build
   # for each source RPM. It takes the binary package with the name of the
   # source package where there is one, such as vim and not vim-data.
   # ponytail: unwinds every package with an update in the period. Store the updates in their own collection if the landing page gets slow.
-  def self.version_updates(repos, limit)
+  def self.version_updates(repos, limit, name_key: nil)
     return [] if repos.empty?
 
     recent = { repo: { "$in" => repos }, version_changed_at: { "$gte" => VERSION_UPDATE_PERIOD.ago } }
     collection.aggregate([
-      { "$match" => { builds: { "$elemMatch" => recent } } },
+      { "$match" => { builds: { "$elemMatch" => recent }, name_key: }.compact },
       { "$unwind" => "$builds" },
       { "$replaceWith" => "$builds" },
       { "$match" => recent },

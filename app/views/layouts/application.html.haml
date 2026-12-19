@@ -15,6 +15,8 @@
     %link{ rel: "icon", href: "/icon.svg", type: "image/svg+xml" }
     %link{ rel: "apple-touch-icon", href: "/icon.png" }
     %link{ rel: "manifest", href: "/manifest.webmanifest" }
+    -# The landing page and the package pages link a feed with their filters.
+    %link{ rel: "alternate", href: content_for(:feed).presence || feed_path, type: "application/atom+xml", title: "openSUSE package updates" }
     %link{ rel: "search", href: opensearch_path, type: "application/opensearchdescription+xml", title: "openSUSE packages" }
     = stylesheet_link_tag :app, "data-turbo-track": "reload"
     = javascript_importmap_tags

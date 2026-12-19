@@ -43,14 +43,17 @@ class Advisory
     sources.to_h { |advisory, source| [ advisory, changelogs[[ advisory.repo, source ]] ] }.compact
   end
 
-  # The newest advisories of these repositories, each with only its first
+  # The newest advisories of these repositories, or only those that released
+  # the binary package with this name, each with only its first
   # package, because an update of a big source package, such as the kernel,
   # lists hundreds. package_count holds the number of different package names.
   # ponytail: loads the whole description, which the landing page shows. Load it in a lazy Turbo Frame if kernel updates make the page heavy.
-  def self.latest(limit, repos)
+  def self.latest(limit, repos, name: nil)
     return [] if repos.empty?
 
-    collection.find(repo: { "$in" => repos }, issued_at: { "$ne" => nil }).sort(issued_at: -1).limit(limit)
+    filter = { repo: { "$in" => repos }, issued_at: { "$ne" => nil } }
+    filter["packages.name"] = name if name
+    collection.find(filter).sort(issued_at: -1).limit(limit)
       .projection(repo: 1, advisory_id: 1, severity: 1, title: 1, issued_at: 1, packages: { "$slice" => 1 },
         description: 1, "references.type" => 1, "references.id" => 1, package_count: { "$size" => { "$setUnion" => [ "$packages.name", [] ] } })
       .map { instantiate(it) }

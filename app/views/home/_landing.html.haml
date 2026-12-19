@@ -15,7 +15,10 @@
   -# A change of the selection reloads only the results frame.
   = form_with url: root_path, method: :get, class: "search updates-filter",
     data: { controller: "search", action: "change->search#submit" } do |form|
-    %h2 Latest updates
+    %h2
+      Latest updates
+      - content_for :feed, feed_path(distro: @update_distro)
+      = link_to icon(:feed), content_for(:feed), class: "feed", title: "Atom feed of these updates", "aria-label": "Atom feed of these updates"
     = form.select :updates, @update_choices.map { [ it.name, it.key ] },
       { selected: @update_distro, include_blank: "All distributions" }, "aria-label": "Distribution of the updates"
   - if @updates.empty? && @version_updates.empty?

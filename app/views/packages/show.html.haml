@@ -1,4 +1,5 @@
 - content_for :title, "#{@package.name} - openSUSE packages"
+- content_for :feed, feed_path(pkg: @package.name)
 
 %main
   %h1= @package.name

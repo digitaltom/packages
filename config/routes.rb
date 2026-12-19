@@ -5,6 +5,8 @@ Rails.application.routes.draw do
   root "home#show"
   # Lets browsers add the search as a search engine. The layout links it.
   get "opensearch.xml" => "home#opensearch", as: :opensearch, format: false, defaults: { format: :xml }
+  # The latest updates as an Atom feed, with the filters distro and pkg. The layout links it.
+  get "updates.atom" => "home#feed", as: :feed, format: false, defaults: { format: :atom }
   # Keys and package names can contain dots, such as leap-16.0 or python3.13, so these routes take no format.
   resources :distributions, only: %i[index show], param: :key, format: false, constraints: { key: %r{[^/]+} }
   resources :repositories, only: %i[index show], param: :key, format: false, constraints: { key: %r{[^/]+} }
