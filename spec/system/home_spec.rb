@@ -65,6 +65,37 @@ RSpec.describe "Home page" do
     expect(page).to have_no_css(".result-list .detail")
   end
 
+  describe "a click in a long result list" do
+    before { 40.times { Package.create!(name: format("tool-%02d", it), builds: [ { repo: "tumbleweed-oss", distro: "tumbleweed", arch: "x86_64" } ]) } }
+
+    it "scrolls up to the detail pane beside the results" do
+      pane_top = -> { find("#package").evaluate_script("this.getBoundingClientRect().top") }
+      visit root_path(q: "tool")
+      expect(page).to have_css(".detail h2", text: "tool-00")
+
+      page.scroll_to(find(".results a", text: "tool-39"), align: :center)
+      expect(pane_top.call).to be < 0
+      find(".results a", text: "tool-39").click
+      expect(page).to have_css(".detail h2", text: "tool-39")
+      page.document.synchronize { raise Capybara::ExpectationNotMet, "pane is above the window" if pane_top.call < -1 }
+    end
+
+    it "does not scroll while the results stack" do
+      page.current_window.resize_to(800, 900)
+      visit root_path(q: "tool")
+      expect(page).to have_css(".detail h2", text: "tool-00")
+
+      link = find(".results a", text: "tool-38")
+      page.scroll_to(link, align: :center)
+      link_top = -> { link.evaluate_script("this.getBoundingClientRect().top") }
+      top = link_top.call
+      link.click
+      expect(page).to have_css(".result-list li:has(> a[aria-current]) .detail h2", text: "tool-38")
+      # The pane left the first result, above the window, but the clicked result stays in its place.
+      expect(link_top.call).to be_within(1).of(top)
+    end
+  end
+
   it "shows the repository status and searches while the user types" do
     visit distributions_path
 
