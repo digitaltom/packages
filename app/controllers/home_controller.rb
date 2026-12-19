@@ -40,6 +40,10 @@ class HomeController < ApplicationController
     choose_builds
   end
 
+  def opensearch
+    render content_type: "application/opensearchdescription+xml"
+  end
+
   private
 
   # The newest advisories and the newest version updates, with the distribution

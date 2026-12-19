@@ -351,3 +351,17 @@ RSpec.describe "Home page" do
 
   def linux_firefox(arch) = "Mozilla/5.0 (X11; Linux #{arch}; rv:140.0) Gecko/20100101 Firefox/140.0"
 end
+
+RSpec.describe "OpenSearch description" do
+  it "links the search, and the home page links the description" do
+    get opensearch_path
+
+    expect(response.media_type).to eq("application/opensearchdescription+xml")
+    expect(Nokogiri::XML(response.body).at_xpath("//os:Url", "os" => "http://a9.com/-/spec/opensearch/1.1/")["template"])
+      .to eq("http://www.example.com/?q={searchTerms}")
+
+    get root_path
+
+    expect(response.body).to include(%(href="/opensearch.xml" rel="search"))
+  end
+end
