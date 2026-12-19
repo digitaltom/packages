@@ -32,7 +32,7 @@
         %li
           -# A full page visit: it puts the search in the address bar and scrolls to the top.
           -# A long title is cut. The link shows the full title on hover.
-          - title = advisory.title.presence || advisory.advisory_id
+          - title = advisory.display_title
           = link_to_if package["name"], title.truncate(80), url, title: (title if title.length > 80), data: { turbo_frame: "_top" }
           - if (fixes = advisory.reference_counts)
             %span.fixes= "(#{fixes})"
@@ -40,16 +40,18 @@
           %span.muted
             = safe_join([ distribution&.name, (result_count(advisory.package_count) if advisory.package_count > 1),
               time_tag(advisory.issued_at) ].compact, " · ")
+          -# The toggles share a name, so opening one closes the other. Turbo loads
+          -# the content of a toggle when the toggle opens.
           - changelog = @update_changelogs[advisory]
-          -# The toggles share a name, so opening one closes the other.
-          - if advisory.description.present? || changelog
+          - if advisory.description? || changelog
             .toggles
-              - if advisory.description.present?
+              - if advisory.description?
                 %details.more{ name: "update-#{advisory.id}" }
                   %summary Patch advisory
-                  %pre= link_references(advisory.description)
+                  = turbo_frame_tag dom_id(advisory, :text), src: advisory_path(advisory), loading: :lazy, target: "_top" do
+                    = link_to "Open the advisory", advisory_path(advisory), class: "muted"
               - if changelog
-                = render "shared/changelog", changelog:, title: "Changelog", name: "update-#{advisory.id}"
+                = render "shared/changelog", changelog:, title: "Changelog", name: "update-#{advisory.id}", lazy: true
   - if @version_updates.any?
     %h2 New versions
     %ul.updates
@@ -61,4 +63,4 @@
             -# The third-party repositories for every distribution show their own name.
             = safe_join([ distribution&.shared? ? build.repo : distribution&.name, time_tag(build.version_changed_at) ].compact, " · ")
           - if (changelog = @version_changelogs[[ build.repo, build.source_rpm ]])
-            = render "shared/changelog", changelog:, title: "Changelog"
+            = render "shared/changelog", changelog:, title: "Changelog", lazy: true

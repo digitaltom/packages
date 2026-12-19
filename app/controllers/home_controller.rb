@@ -46,7 +46,8 @@ class HomeController < ApplicationController
     @distributions = Distribution.ordered.to_a
     @distro = params[:distro].presence_in(@distributions.reject(&:shared?).map(&:key))
     @package = Package.where(name_key: Package.key_for(params[:pkg])).only(:name, :name_key).first! if params[:pkg].present?
-    load_updates(@distro, @package)
+    load_updates(@distro, @package, description: true)
+    @version_changelogs = Changelog.by_source(@version_updates.map(&:repo), @version_updates.filter_map(&:source_rpm))
     # One list, newest first, as feed readers expect.
     @entries = (@updates + @version_updates).sort_by { -(it.try(:issued_at) || it.version_changed_at).to_i }
   end
@@ -62,27 +63,29 @@ class HomeController < ApplicationController
     @update_choices = @distributions.reject(&:shared?)
     @update_distro = remembered(:updates).presence_in(@update_choices.map(&:key))
     load_updates(@update_distro)
+    # The page loads the advisory text and the changelog entries when their toggles open.
+    @update_changelogs = Advisory.changelogs(@updates)
+    @version_changelogs = Changelog.by_source(@version_updates.map(&:repo), @version_updates.filter_map(&:source_rpm), only: %i[repo source_rpm])
   end
 
   # The newest advisories and the newest version updates, with the distribution
   # of each repository: { repo => Distribution }. With a distribution, only
   # those of that distribution. With a package, only those of that package.
   # Tumbleweed also shows the third-party repositories for every distribution.
-  def load_updates(update_distro, package = nil)
+  # Only with description do the advisories hold their text.
+  def load_updates(update_distro, package = nil, description: false)
     selected = update_distro ? [ update_distro ] : @distributions.map(&:key)
     distributions = @distributions.index_by(&:key)
     repos = Repository.pluck(:key, :distro, :tier)
     @update_distributions = repos.to_h { |key, distro, _| [ key, distributions[distro] ] }
 
     advisory_distros = selected - VERSION_UPDATE_DISTROS
-    @updates = Advisory.latest(LATEST_UPDATES, repos.filter_map { |key, distro, _| key if advisory_distros.include?(distro) }, name: package&.name)
-    @update_changelogs = Advisory.changelogs(@updates)
+    @updates = Advisory.latest(LATEST_UPDATES, repos.filter_map { |key, distro, _| key if advisory_distros.include?(distro) }, name: package&.name, description:)
 
     # The devel projects change too often.
     version_distros = selected.include?("tumbleweed") ? VERSION_UPDATE_DISTROS : []
     version_repos = repos.filter_map { |key, distro, tier| key if version_distros.include?(distro) && tier != "devel" }
     @version_updates = Package.version_updates(version_repos, LATEST_UPDATES, name_key: package&.name_key)
-    @version_changelogs = Changelog.by_source(version_repos, @version_updates.filter_map(&:source_rpm))
   end
 
   # The detail pane offers all distributions and architectures, and disables

@@ -28,7 +28,7 @@ class Advisory
 
   # { advisory => Changelog } of the source RPM of the first package of each
   # advisory, where the catalog has the build of that version in the repository.
-  # ponytail: loads the whole changelog of each listed update. Load it in a lazy Turbo Frame when it opens if the landing page gets heavy.
+  # The changelogs hold only their keys, because the pages load the entries when a toggle opens.
   def self.changelogs(advisories)
     firsts = advisories.to_h { [ it, it.packages.first ] }.compact
     packages = Package.where(:name_key.in => firsts.values.map { Package.key_for(it["name"]) })
@@ -39,7 +39,7 @@ class Advisory
       end
       [ advisory, build&.source_rpm ]
     end.compact
-    changelogs = Changelog.by_source(sources.keys.map(&:repo), sources.values)
+    changelogs = Changelog.by_source(sources.keys.map(&:repo), sources.values, only: %i[repo source_rpm])
     sources.to_h { |advisory, source| [ advisory, changelogs[[ advisory.repo, source ]] ] }.compact
   end
 
@@ -47,20 +47,27 @@ class Advisory
   # the binary package with this name, each with only its first
   # package, because an update of a big source package, such as the kernel,
   # lists hundreds. package_count holds the number of different package names.
-  # ponytail: loads the whole description, which the landing page shows. Load it in a lazy Turbo Frame if kernel updates make the page heavy.
-  def self.latest(limit, repos, name: nil)
+  # Without description, the advisories hold only whether they have one, for description?.
+  def self.latest(limit, repos, name: nil, description: false)
     return [] if repos.empty?
 
     filter = { repo: { "$in" => repos }, issued_at: { "$ne" => nil } }
     filter["packages.name"] = name if name
+    text = description ? { description: 1 } : { has_description: { "$gt" => [ "$description", "" ] } }
     collection.find(filter).sort(issued_at: -1).limit(limit)
       .projection(repo: 1, advisory_id: 1, severity: 1, title: 1, issued_at: 1, packages: { "$slice" => 1 },
-        description: 1, "references.type" => 1, "references.id" => 1, package_count: { "$size" => { "$setUnion" => [ "$packages.name", [] ] } })
+        "references.type" => 1, "references.id" => 1, package_count: { "$size" => { "$setUnion" => [ "$packages.name", [] ] } }, **text)
       .map { instantiate(it) }
   end
 
   # The number of different package names, as Advisory.latest counts them before it cuts the packages.
   def package_count = attributes["package_count"]
+
+  # The title, or the advisory ID without one.
+  def display_title = title.presence || advisory_id
+
+  # Whether the advisory has a description, also if Advisory.latest left the description out.
+  def description? = attributes.fetch("has_description") { super() }
 
   # What the advisory fixes, such as "Fixes 3 CVEs, 1 bug", or nil. Each CVE
   # also has a bug, so the bug count leaves out one bug for each CVE.

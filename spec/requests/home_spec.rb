@@ -270,14 +270,56 @@ RSpec.describe "Home page" do
       expect(response.body).to include("Latest updates", %(<a data-turbo-frame="_top" href="/?arch=aarch64&amp;distro=leap-16.0&amp;pkg=vim&amp;q=vim">Security update for vim</a>),
         %(<span class="badge critical">critical</span>), %(<span class="fixes">(Fixes 2 CVEs, 1 bug)</span>\n<span class="badge critical">),
         %(openSUSE Leap 16.0 · 2<span class="unit"> packages</span> ·),
-        %(href="/?distro=leap-16.0&amp;pkg=nano-doc&amp;q=nano-doc">Recommended update for nano-doc</a>), "<summary>Changelog</summary>", ">bsc#1</a>")
+        %(href="/?distro=leap-16.0&amp;pkg=nano-doc&amp;q=nano-doc">Recommended update for nano-doc</a>), "<summary>Changelog</summary>")
+      vim = Advisory.find_by(advisory_id: "openSUSE-SU-2026:0001-1")
+      changelog = Changelog.find_by(source_rpm: "vim-9.2-1.src.rpm")
+      expect(response.body).to include(%(<turbo-frame loading="lazy" id="text_advisory_#{vim.id}" src="/advisories/#{vim.id}" target="_top">),
+        %(<turbo-frame loading="lazy" id="changelog_#{changelog.id}" src="/changelogs/#{changelog.id}" target="_top">))
       expect(response.body.scan("<summary>Changelog</summary>").size).to eq(1)
       expect(response.body.scan("<summary>Patch advisory</summary>").size).to eq(1)
       expect(response.body).to include(%(title="Recommended update for #{"x" * 80}"), %(>Recommended update for #{"x" * 54}...</a>))
-      expect(response.body).to include(%(* <a target="_blank" rel="nofollow noopener" href="https://www.suse.com/security/cve/CVE-2026-1/">CVE-2026-1</a>: crash))
       expect(response.body.index("Recommended update for curl")).to be < response.body.index("Security update for vim")
-      expect(response.body).not_to include("Vi IMproved", "Undated update", "Tumbleweed test update", "Gone update", "1 package", "> package<", %(pkg=&amp;q="))
+      # The page loads the advisory text and the changelog when their toggles open.
+      expect(response.body).not_to include("CVE-2026-1: crash", "Fix bsc#1", "Vi IMproved", "Undated update", "Tumbleweed test update", "Gone update", "1 package", "> package<", %(pkg=&amp;q="))
     end
+  end
+
+  it "shows an advisory with its text and a lazy changelog, and only the text for the frame of the landing page" do
+    Repository.create!(key: "leap", distribution: distribution("leap-16.0"), project: "openSUSE:Leap:16.0", name: "oss", base_url: "https://example.org/leap")
+    Package.create!(name: "vim", builds: [ { repo: "leap", distro: "leap-16.0", arch: "aarch64", version: "9.2", release: "1", source_rpm: "vim-9.2-1.src.rpm" } ])
+    Changelog.create!(repo: "leap", source_rpm: "vim-9.2-1.src.rpm", entries: [ { "author" => "Ann", "date" => Time.utc(2026, 3, 4), "text" => "- Fix bsc#1" } ])
+    vim = Advisory.create!(repo: "leap", advisory_id: "openSUSE-SU-2026:0001-1", severity: "critical", title: "Security update for vim",
+      description: "* CVE-2026-1: crash", references: [ { "type" => "cve", "id" => "CVE-2026-1" } ], issued_at: 2.days.ago,
+      packages: [ { "name" => "vim", "arch" => "aarch64", "version" => "9.2", "release" => "1" } ])
+    curl = Advisory.create!(repo: "leap", advisory_id: "openSUSE-RU-2026:0002-1", title: "Recommended update for curl")
+
+    get advisory_path(vim)
+    expect(response.body).to include("<h1>Security update for vim</h1>", %(<span class="badge critical">critical</span>), "Fixes 1 CVE",
+      "openSUSE-SU-2026:0001-1 · openSUSE Leap 16.0", %(href="/?arch=aarch64&amp;distro=leap-16.0&amp;pkg=vim&amp;q=vim"),
+      %(<turbo-frame id="text_advisory_#{vim.id}" target="_top">),
+      %(* <a target="_blank" rel="nofollow noopener" href="https://www.suse.com/security/cve/CVE-2026-1/">CVE-2026-1</a>: crash),
+      %(src="/changelogs/#{Changelog.first.id}"))
+
+    get advisory_path(vim), headers: { "Turbo-Frame" => "text_advisory_#{vim.id}" }
+    expect(response.body).to include("CVE-2026-1</a>: crash")
+    expect(response.body).not_to include("<h1>", "/changelogs/")
+
+    get advisory_path(curl)
+    expect(response.body).to include("No advisory text.")
+    expect(response.body).not_to include("Changelog")
+
+    get advisory_path("unknown")
+    expect(response).to have_http_status(:not_found)
+  end
+
+  it "shows the entries of a changelog in the frame that the changelog toggles load" do
+    changelog = Changelog.create!(repo: "tw", source_rpm: "vim-9.2-1.src.rpm", entries: [ { "author" => "Ann", "date" => Time.utc(2026, 3, 4), "text" => "- Fix bsc#1" } ])
+
+    get changelog_path(changelog)
+    expect(response.body).to include(%(<turbo-frame id="changelog_#{changelog.id}" target="_top">), "Ann", ">bsc#1</a>")
+
+    get changelog_path("unknown")
+    expect(response).to have_http_status(:not_found)
   end
 
   it "shows the advisories of the selected distribution, or the new versions for Tumbleweed, and remembers the selection" do
@@ -325,7 +367,8 @@ RSpec.describe "Home page" do
     get root_path
 
     expect(response.body).to include("New versions", %(href="/?arch=x86_64&amp;distro=tumbleweed&amp;pkg=vim&amp;q=vim">vim 9.2</a>),
-      "openSUSE Tumbleweed ·", ">code 1.99</a>", "vscode ·", "- Update to 9.2")
+      "openSUSE Tumbleweed ·", ">code 1.99</a>", "vscode ·", %(src="/changelogs/#{Changelog.first.id}"))
+    expect(response.body).not_to include("- Update to 9.2")
     expect(response.body.index(">vim 9.2<")).to be < response.body.index(">code 1.99<")
     expect(response.body).not_to include("vim-data 9.2", "devel-tool", "leap-tool", "old-tool", "rebuilt-tool")
   end

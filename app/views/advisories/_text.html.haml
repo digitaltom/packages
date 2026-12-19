@@ -1,0 +1,6 @@
+-# The text of an advisory, which the landing page loads into its toggle.
+= turbo_frame_tag dom_id(@advisory, :text), target: "_top" do
+  - if @advisory.description?
+    %pre= link_references(@advisory.description)
+  - else
+    %p.muted No advisory text.

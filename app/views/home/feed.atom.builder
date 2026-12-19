@@ -8,7 +8,7 @@ atom_feed(root_url: root_url, schema_date: 2026) do |feed|
     distribution = @update_distributions[entry.repo]
     if entry.is_a?(Advisory)
       package = entry.packages.first || {}
-      title = entry.title.presence || entry.advisory_id
+      title = entry.display_title
       url = package["name"] ? request.base_url + update_search_path(package["name"], distribution&.key, package["arch"]) : root_url
       feed.entry(entry, url:, published: entry.issued_at, updated: entry.issued_at) do |item|
         item.title [ "Patch advisory: #{title}", distribution&.name ].compact.join(" · ")

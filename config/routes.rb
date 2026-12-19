@@ -12,6 +12,9 @@ Rails.application.routes.draw do
   # Keys and package names can contain dots, such as leap-16.0 or python3.13, so these routes take no format.
   resources :distributions, only: %i[index show], param: :key, format: false, constraints: { key: %r{[^/]+} }
   resources :repositories, only: %i[index show], param: :key, format: false, constraints: { key: %r{[^/]+} }
+  # The landing page loads the text of an advisory, and the entries of a changelog, from these pages.
+  resources :advisories, only: :show
+  resources :changelogs, only: :show
   resources :packages, only: :show, param: :name, format: false, constraints: { name: %r{[^/]+} }
 
   namespace :api do

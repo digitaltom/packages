@@ -1,0 +1,19 @@
+- package = @advisory.packages.first || {}
+- content_for :title, "#{@advisory.display_title} - openSUSE packages"
+
+%main
+  %h1= @advisory.display_title
+  %p
+    = badge(@advisory.severity)
+    %span.muted
+      = safe_join([ @advisory.advisory_id, @distribution&.name, time_tag(@advisory.issued_at) ].compact_blank, " · ")
+  - if (fixes = @advisory.reference_counts)
+    %p= fixes
+  - if package["name"]
+    %p= link_to "Search for #{package["name"]}", update_search_path(package["name"], @distribution&.key, package["arch"])
+
+  %section.more
+    %h2 Patch advisory
+    = render "text"
+    - if @changelog
+      = render "shared/changelog", changelog: @changelog, title: "Changelog", lazy: true

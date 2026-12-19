@@ -27,6 +27,8 @@ RSpec.describe "Home page" do
 
     advisory, changelog = [ "Patch advisory", "Changelog" ].map { find(".updates summary", text: it) }
     expect([ advisory, changelog ].map { it.evaluate_script("this.getBoundingClientRect().top") }.uniq.size).to eq(1)
+    # Turbo loads the text only when its toggle opens.
+    expect(page).to have_no_css("pre", text: "Fixes a crash", visible: :all)
     advisory.click
     expect(page).to have_text("Fixes a crash")
     changelog.click
