@@ -43,7 +43,7 @@
             .toggles
               - if advisory.description.present?
                 %details.more{ name: "update-#{advisory.id}" }
-                  %summary Advisory
+                  %summary Patch advisory
                   %pre= link_references(advisory.description)
               - if changelog
                 = render "shared/changelog", changelog:, title: "Changelog", name: "update-#{advisory.id}"

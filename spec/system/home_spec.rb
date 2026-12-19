@@ -13,7 +13,7 @@ RSpec.describe "Home page" do
     Package.create!(name: "nano", summary: "Small text editor", builds: [ { repo: "tumbleweed-oss", distro: "tumbleweed", arch: "x86_64" } ])
   end
 
-  it "opens the advisory or the changelog of an update, one at a time, and filters the updates by distribution" do
+  it "opens the patch advisory or the changelog of an update, one at a time, and filters the updates by distribution" do
     Repository.create!(key: "leap15-oss", distribution: distribution("leap-15.6"), project: "leap15", name: "oss", base_url: "https://example.org/leap15")
     Package.create!(name: "curl", builds: [ { repo: "leap15-oss", distro: "leap-15.6", arch: "x86_64", version: "8.0", release: "1",
       source_rpm: "curl-8.0-1.src.rpm" } ])
@@ -25,7 +25,7 @@ RSpec.describe "Home page" do
 
     visit root_path
 
-    advisory, changelog = %w[Advisory Changelog].map { find(".updates summary", text: it) }
+    advisory, changelog = [ "Patch advisory", "Changelog" ].map { find(".updates summary", text: it) }
     expect([ advisory, changelog ].map { it.evaluate_script("this.getBoundingClientRect().top") }.uniq.size).to eq(1)
     advisory.click
     expect(page).to have_text("Fixes a crash")

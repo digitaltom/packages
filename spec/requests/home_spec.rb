@@ -261,7 +261,7 @@ RSpec.describe "Home page" do
         %(openSUSE Leap 16.0 · 2<span class="unit"> packages</span> ·),
         %(href="/?distro=leap-16.0&amp;pkg=nano-doc&amp;q=nano-doc">Recommended update for nano-doc</a>), "<summary>Changelog</summary>", ">bsc#1</a>")
       expect(response.body.scan("<summary>Changelog</summary>").size).to eq(1)
-      expect(response.body.scan("<summary>Advisory</summary>").size).to eq(1)
+      expect(response.body.scan("<summary>Patch advisory</summary>").size).to eq(1)
       expect(response.body).to include(%(title="Recommended update for #{"x" * 80}"), %(>Recommended update for #{"x" * 54}...</a>))
       expect(response.body).to include(%(* <a target="_blank" rel="nofollow noopener" href="https://www.suse.com/security/cve/CVE-2026-1/">CVE-2026-1</a>: crash))
       expect(response.body.index("Recommended update for curl")).to be < response.body.index("Security update for vim")
