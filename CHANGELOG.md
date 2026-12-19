@@ -4,6 +4,7 @@ This file lists the notable changes to the package catalog, newest first.
 
 ## 2026-12
 
+- The catalog has openSUSE Slowroll and the devel:kubic project.
 - A `/stats` page shows the totals of the catalog and the status of each repository.
 - An Atom feed at `/updates.atom` lists the latest updates of the front page.
   The `distro` and `pkg` parameters limit it to one distribution or one package.

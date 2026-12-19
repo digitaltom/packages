@@ -48,6 +48,7 @@ shared:
     - "Cloud:Tools"
     - "devel:gcc"
     - "devel:kanku"
+    - "devel:kubic"
     - "devel:languages:D"
     - "devel:languages:erlang"
     - "devel:languages:go"
@@ -152,6 +153,17 @@ shared:
         - { key: tumbleweed-packman, project: "Packman", name: openSUSE_Tumbleweed, url: "https://ftp.gwdg.de/pub/linux/misc/packman/suse/openSUSE_Tumbleweed", priority: -10, tier: third-party }
         - { key: tumbleweed-nvidia, project: "download.nvidia.com", name: tumbleweed, url: "https://download.nvidia.com/opensuse/tumbleweed", priority: -10, tier: third-party }
         - { key: tumbleweed-tailscale, project: "pkgs.tailscale.com", name: tumbleweed-x86_64, url: "https://pkgs.tailscale.com/stable/opensuse/tumbleweed/x86_64", priority: -10, tier: third-party }
+    # A Tumbleweed snapshot that changes once a month, with updates in between.
+    # openSUSE:Slowroll:Build builds the updates and releases them into openSUSE:Slowroll.
+    - key: slowroll
+      name: openSUSE Slowroll
+      url: https://en.opensuse.org/openSUSE:Slowroll
+      devel_repositories: [openSUSE_Slowroll]
+      repositories:
+        - { key: slowroll-oss, project: "openSUSE:Slowroll", name: oss, path: slowroll/repo/oss, priority: 8 }
+        - { key: slowroll-non-oss, project: "openSUSE:Slowroll:NonFree", name: non-oss, path: slowroll/repo/non-oss, priority: 8 }
+        - { key: slowroll-update, project: "openSUSE:Slowroll", name: update, path: update/slowroll/repo/oss, priority: 8 }
+        - { key: slowroll-packman, project: "Packman", name: openSUSE_Slowroll, url: "https://ftp.gwdg.de/pub/linux/misc/packman/suse/openSUSE_Slowroll", priority: -10, tier: third-party }
     - key: leap-16.1
       name: openSUSE Leap 16.1
       url: https://get.opensuse.org/leap/16.1/
