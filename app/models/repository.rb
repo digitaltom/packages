@@ -50,8 +50,8 @@ class Repository
   def signing_key_url = "#{public_url}/repodata/repomd.xml.key"
 
   # The project page on build.opensuse.org, or nil. Only the openSUSE
-  # download servers publish OBS repositories, so Packman, the SLE BCI and
-  # other servers have none.
+  # download servers publish OBS repositories, so Packman and other
+  # servers have none.
   def obs_url = ("https://build.opensuse.org/project/show/#{project}" if base_url.to_s.match?(%r{\Ahttps://[^/]+\.opensuse\.org/}))
 
   # The details of signing_key, or nil if there is none or it cannot be read.
@@ -70,14 +70,13 @@ class Repository
   def self.sync_from_config!
     config = Rails.application.config_for(:repositories)
     distributions = config[:distributions].map do |attrs|
-      urls = config.slice(:base_url, :public_url).merge(attrs.slice(:base_url, :public_url))
-      [ attrs, urls, attrs[:repositories] + devel_repositories(config[:devel_projects], attrs, urls[:base_url]) ]
+      [ attrs, attrs[:repositories] + devel_repositories(config[:devel_projects], attrs, config[:base_url]) ]
     end
     # Deletes first, because a new key for the same project and name must not
     # meet the old repository in the unique index.
     where(:key.nin => distributions.flat_map { |*, repos| repos.pluck(:key) }).each(&:destroy)
     Distribution.where(:key.nin => config[:distributions].pluck(:key)).delete_all
-    distributions.each_with_index.flat_map do |(attrs, urls, repos), position|
+    distributions.each_with_index.flat_map do |(attrs, repos), position|
       distribution = Distribution.find_or_initialize_by(key: attrs[:key])
       distribution.update!(name: attrs[:name], url: attrs[:url], position:, end_of_life: attrs[:end_of_life])
       repos.map do |repo|
@@ -85,8 +84,8 @@ class Repository
         repository.update!(
           distribution:, project: repo[:project], name: repo[:name],
           priority: repo.fetch(:priority, 0), tier: repo.fetch(:tier, "official"),
-          base_url: repo[:url] || "#{urls[:base_url]}/#{repo[:path]}",
-          public_url: repo[:url] || (urls[:public_url] && "#{urls[:public_url]}/#{repo[:path]}")
+          base_url: repo[:url] || "#{config[:base_url]}/#{repo[:path]}",
+          public_url: repo[:url] || "#{config[:public_url]}/#{repo[:path]}"
         )
         repository
       end

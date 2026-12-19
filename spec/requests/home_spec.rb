@@ -281,14 +281,14 @@ RSpec.describe "Home page" do
   end
 
   it "shows the advisories of the selected distribution, or the new versions for Tumbleweed, and remembers the selection" do
-    { "tw" => "tumbleweed", "leap" => "leap-16.0", "leap15" => "leap-15.6", "vscode" => "any" }
+    { "tw" => "tumbleweed", "leap" => "leap-16.0", "leap161" => "leap-16.1", "vscode" => "any" }
       .each { |key, distro| Repository.create!(key:, distribution: distribution(distro), project: key, name: key, base_url: "https://example.org/#{key}") }
-    { "tw" => "tw-advisory", "leap" => "leap-advisory", "leap15" => "leap15-advisory" }
+    { "tw" => "tw-advisory", "leap" => "leap-advisory", "leap161" => "leap161-advisory" }
       .each { |repo, title| Advisory.create!(repo:, advisory_id: title, title:, issued_at: 1.day.ago) }
     { "tw-new" => "tw", "codium" => "vscode", "leap-new" => "leap" }.each do |name, repo|
       Package.create!(name:, builds: [ { name:, repo:, distro: Repository.find_by(key: repo).distro, arch: "x86_64", version: "2.0", version_changed_at: 1.hour.ago } ])
     end
-    shows = ->(*shown) { expect(%w[tw-advisory leap-advisory leap15-advisory tw-new codium leap-new].select { response.body.include?(it) }).to eq(shown) }
+    shows = ->(*shown) { expect(%w[tw-advisory leap-advisory leap161-advisory tw-new codium leap-new].select { response.body.include?(it) }).to eq(shown) }
 
     get root_path(updates: "leap-16.0")
     expect(response.body).to include(%(<option selected="selected" value="leap-16.0">))
@@ -303,7 +303,7 @@ RSpec.describe "Home page" do
 
     get root_path(updates: "")
     expect(response.body).to include(%(<option value="">All distributions</option>))
-    shows.("leap-advisory", "leap15-advisory", "tw-new", "codium")
+    shows.("leap-advisory", "leap161-advisory", "tw-new", "codium")
   end
 
   it "lists the new versions of Tumbleweed and the third-party repositories, one for each source package" do

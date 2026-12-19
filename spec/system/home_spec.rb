@@ -14,11 +14,11 @@ RSpec.describe "Home page" do
   end
 
   it "opens the patch advisory or the changelog of an update, one at a time, and filters the updates by distribution" do
-    Repository.create!(key: "leap15-oss", distribution: distribution("leap-15.6"), project: "leap15", name: "oss", base_url: "https://example.org/leap15")
-    Package.create!(name: "curl", builds: [ { repo: "leap15-oss", distro: "leap-15.6", arch: "x86_64", version: "8.0", release: "1",
+    Repository.create!(key: "leap161-oss", distribution: distribution("leap-16.1"), project: "leap161", name: "oss", base_url: "https://example.org/leap161")
+    Package.create!(name: "curl", builds: [ { repo: "leap161-oss", distro: "leap-16.1", arch: "x86_64", version: "8.0", release: "1",
       source_rpm: "curl-8.0-1.src.rpm" } ])
-    Changelog.create!(repo: "leap15-oss", source_rpm: "curl-8.0-1.src.rpm", entries: [ { "author" => "Ann", "date" => Time.utc(2026, 3, 4), "text" => "- Fix the proxy" } ])
-    Advisory.create!(repo: "leap15-oss", advisory_id: "openSUSE-RU-2026:0001-1", title: "Recommended update for curl", description: "Fixes a crash",
+    Changelog.create!(repo: "leap161-oss", source_rpm: "curl-8.0-1.src.rpm", entries: [ { "author" => "Ann", "date" => Time.utc(2026, 3, 4), "text" => "- Fix the proxy" } ])
+    Advisory.create!(repo: "leap161-oss", advisory_id: "openSUSE-RU-2026:0001-1", title: "Recommended update for curl", description: "Fixes a crash",
       issued_at: 1.day.ago, packages: [ { "name" => "curl", "arch" => "x86_64", "version" => "8.0", "release" => "1" } ])
     Repository.create!(key: "leap-oss", distribution: distribution("leap-16.0"), project: "leap", name: "oss", base_url: "https://example.org/leap")
     Advisory.create!(repo: "leap-oss", advisory_id: "leap-1", title: "Recommended update for nano", issued_at: 1.day.ago)
