@@ -1,6 +1,13 @@
 # Recurring jobs for sidekiq-cron. Times are in the time zone of the Sidekiq process.
 sync_repositories:
-  cron: "*/10 * * * *"
+  cron: "*/30 * * * *"
   class: SyncRepositoriesJob
+  queue: packages_sync
+  active_job: true
+# Tumbleweed is in SyncRepositoriesJob::SLOW_DISTROS. It starts at minute 15, away from the other sync.
+sync_tumbleweed:
+  cron: "15 */6 * * *"
+  class: SyncRepositoriesJob
+  args: [ "tumbleweed" ]
   queue: packages_sync
   active_job: true
