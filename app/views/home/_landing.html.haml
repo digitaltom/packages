@@ -1,32 +1,61 @@
--# The page without a search term: what the catalog offers and the latest updates.
+-# The page without a search term: what the catalog offers, the latest advisories and the new versions.
 -# The count in the search field is outside this frame. Turbo runs the stream when it enters the page.
 = turbo_stream.update "result-count", ""
 %section.landing
   %p.lead
-    Search the packages of the openSUSE distributions in one place: the official repositories,
-    the devel projects of the
+    Search openSUSE packages from the official repositories,
     = link_to "Open Build Service", "https://build.opensuse.org/", target: "_blank", rel: "noopener"
-    and third-party repositories such as
+    projects and third parties such as
     = succeed "." do
       = link_to "Packman", "http://packman.links2linux.org/", target: "_blank", rel: "noopener"
-  %ul
-    %li See which distributions and architectures have a package, and in which version.
-    %li Copy the zypper commands that install it. If no official repository has the package, the commands add its repository first.
-    %li Read the changelog of a package and download its RPM file.
-  - if @updates.any?
+  %p.muted
+    For commercial SUSE products, such as SUSE Linux Enterprise, use the
+    = succeed "." do
+      = link_to "SCC package search", "https://scc.suse.com/psearch", target: "_blank", rel: "noopener"
+  -# A change of the selection reloads only the results frame.
+  = form_with url: root_path, method: :get, class: "search updates-filter",
+    data: { controller: "search", action: "change->search#submit" } do |form|
     %h2 Latest updates
+    = form.select :updates, @update_choices.map { [ it.name, it.key ] },
+      { selected: @update_distro, include_blank: "All distributions" }, "aria-label": "Distribution of the updates"
+  - if @updates.empty? && @version_updates.empty?
+    %p.muted No updates yet.
+  - if @updates.any?
     %ul.updates
       - @updates.each do |advisory|
         - package = advisory.packages.first || {}
         - distribution = @update_distributions[advisory.repo]
-        -# The detail pane opens on the distribution and architecture of the update. noarch is no choice there.
-        - url = root_path({ q: package["name"], pkg: package["name"], distro: distribution&.key,
-          arch: package["arch"].presence_in(HomeController::ARCHES) }.compact)
+        - url = update_search_path(package["name"], distribution&.key, package["arch"])
         %li
           -# A full page visit: it puts the search in the address bar and scrolls to the top.
-          = link_to_if package["name"], advisory.title.presence || advisory.advisory_id, url, data: { turbo_frame: "_top" }
+          -# A long title is cut. The link shows the full title on hover.
+          - title = advisory.title.presence || advisory.advisory_id
+          = link_to_if package["name"], title.truncate(80), url, title: (title if title.length > 80), data: { turbo_frame: "_top" }
+          - if (fixes = advisory.reference_counts)
+            %span.fixes= "(#{fixes})"
           = badge(advisory.severity)
           %span.muted
-            = safe_join([ distribution&.name, time_tag(advisory.issued_at) ].compact, " · ")
-          - if (changelog = @update_changelogs[advisory])&.entries.present?
+            = safe_join([ distribution&.name, (result_count(advisory.package_count) if advisory.package_count > 1),
+              time_tag(advisory.issued_at) ].compact, " · ")
+          - changelog = @update_changelogs[advisory]
+          -# The toggles share a name, so opening one closes the other.
+          - if advisory.description.present? || changelog
+            .toggles
+              - if advisory.description.present?
+                %details.more{ name: "update-#{advisory.id}" }
+                  %summary Advisory
+                  %pre= link_references(advisory.description)
+              - if changelog
+                = render "shared/changelog", changelog:, title: "Changelog", name: "update-#{advisory.id}"
+  - if @version_updates.any?
+    %h2 New versions
+    %ul.updates
+      - @version_updates.each do |build|
+        - distribution = @update_distributions[build.repo]
+        %li
+          = link_to "#{build.name} #{build.version}", update_search_path(build.name, build.distro, build.arch), data: { turbo_frame: "_top" }
+          %span.muted
+            -# The third-party repositories for every distribution show their own name.
+            = safe_join([ distribution&.shared? ? build.repo : distribution&.name, time_tag(build.version_changed_at) ].compact, " · ")
+          - if (changelog = @version_changelogs[[ build.repo, build.source_rpm ]])
             = render "shared/changelog", changelog:, title: "Changelog"

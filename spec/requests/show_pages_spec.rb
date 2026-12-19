@@ -76,12 +76,12 @@ RSpec.describe "Show pages" do
 
     get repository_path(repository, q: "Requests")
 
-    expect(response.body).to include(%(<span class="count" id="package-count">1 package</span>), %(href="/packages/python3.13-requests?arch=x86_64&amp;distro=leap-16.0"))
+    expect(response.body).to include(%(<span class="count" id="package-count">1<span class="unit"> package</span></span>), %(href="/packages/python3.13-requests?arch=x86_64&amp;distro=leap-16.0"))
     expect(response.body).not_to include("urllib3")
 
     get repository_path(repository, q: "(")
 
-    expect(response.body).to include("0 packages")
+    expect(response.body).to include(%(0<span class="unit"> packages</span>))
   end
 
   it "shows how to add a repository with zypper" do
@@ -108,7 +108,7 @@ RSpec.describe "Show pages" do
     get repository_path(repository)
 
     expect(response.body).to include("openSUSE:Leap:16.0", "failed", "Repodata::Error: GET returned 404", "noarch, x86_64",
-      %(href="/distributions/leap-16.0"), %(href="/packages/python3.13-requests?arch=x86_64&amp;distro=leap-16.0"), "1 package")
+      %(href="/distributions/leap-16.0"), %(href="/packages/python3.13-requests?arch=x86_64&amp;distro=leap-16.0"), %(1<span class="unit"> package</span>))
   end
 
   it "shows a package with its metadata and builds" do

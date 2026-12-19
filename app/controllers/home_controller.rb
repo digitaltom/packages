@@ -2,8 +2,12 @@ class HomeController < ApplicationController
   # The architectures that the detail pane offers. Other RPM architectures, such as
   # i586 in the Tumbleweed repository, are extra builds and noarch matches all.
   ARCHES = %w[aarch64 ppc64le s390x x86_64].freeze
-  # How many advisories the landing page lists.
+  # How many results a page of the search shows. The API keeps the default of PackageSearch.
+  RESULTS_PER_PAGE = 50
+  # How many advisories, and how many version updates, the landing page lists.
   LATEST_UPDATES = 15
+  # The landing page lists the new versions of these distributions, and the advisories of the others.
+  VERSION_UPDATE_DISTROS = [ "tumbleweed", Distribution::ANY ].freeze
 
   def show
     @distributions = Distribution.ordered.to_a
@@ -27,7 +31,7 @@ class HomeController < ApplicationController
     end
 
     # The result list needs no builds. Only the selected package loads them.
-    @result = PackageSearch.new(@query, page: params[:page], fields: %i[name name_key summary]).call
+    @result = PackageSearch.new(@query, page: params[:page], per_page: RESULTS_PER_PAGE, fields: %i[name name_key summary]).call
     # The detail pane shows the selected package, else the first result.
     names = @result.packages.map(&:name)
     return if names.empty?
@@ -38,12 +42,27 @@ class HomeController < ApplicationController
 
   private
 
-  # The newest advisories, with the distribution of the repository of each: { repo => Distribution }.
+  # The newest advisories and the newest version updates, with the distribution
+  # of each repository: { repo => Distribution }. With a distribution in the
+  # updates selection, which a cookie remembers, only those of that distribution.
+  # Tumbleweed also shows the third-party repositories for every distribution.
   def latest_updates
-    @updates = Advisory.latest(LATEST_UPDATES)
+    @update_choices = @distributions.reject(&:shared?)
+    @update_distro = remembered(:updates).presence_in(@update_choices.map(&:key))
+    selected = @update_distro ? [ @update_distro ] : @distributions.map(&:key)
     distributions = @distributions.index_by(&:key)
-    @update_distributions = Repository.where(:key.in => @updates.map(&:repo).uniq).pluck(:key, :distro).to_h { |key, distro| [ key, distributions[distro] ] }
+    repos = Repository.pluck(:key, :distro, :tier)
+    @update_distributions = repos.to_h { |key, distro, _| [ key, distributions[distro] ] }
+
+    advisory_distros = selected - VERSION_UPDATE_DISTROS
+    @updates = Advisory.latest(LATEST_UPDATES, repos.filter_map { |key, distro, _| key if advisory_distros.include?(distro) })
     @update_changelogs = Advisory.changelogs(@updates)
+
+    # The devel projects change too often.
+    version_distros = selected.include?("tumbleweed") ? VERSION_UPDATE_DISTROS : []
+    version_repos = repos.filter_map { |key, distro, tier| key if version_distros.include?(distro) && tier != "devel" }
+    @version_updates = Package.version_updates(version_repos, LATEST_UPDATES)
+    @version_changelogs = Changelog.by_source(version_repos, @version_updates.filter_map(&:source_rpm))
   end
 
   # The detail pane offers only the distributions that have builds of the

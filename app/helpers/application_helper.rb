@@ -4,8 +4,13 @@ module ApplicationHelper
   # newest build of the devel and third-party repositories.
   def preferred_build(builds) = builds.max_by { [ it.tier == "official" ? 1 : 0, it.build_time || Time.at(0) ] }
 
-  # A number of packages, such as 1,234 packages, or nil without one.
-  def result_count(total) = (pluralize(number_with_delimiter(total), "package") if total)
+  # A number of packages, such as 1,234 packages, or nil without one. In a
+  # search field on mobile, the stylesheet hides the word.
+  def result_count(total) = (safe_join([ number_with_delimiter(total), tag.span(" #{"package".pluralize(total)}", class: "unit") ]) if total)
+
+  # The search for a package of an update, with the detail pane on the distribution
+  # and architecture of the update. noarch is no choice there.
+  def update_search_path(name, distro, arch) = root_path({ q: name, pkg: name, distro:, arch: arch.presence_in(HomeController::ARCHES) }.compact)
 
   # A link to the RPM file of a build, with the text, by default the file name,
   # and the size of the file after it. Nothing if the build has no file path

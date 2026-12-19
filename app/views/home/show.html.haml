@@ -8,9 +8,9 @@
         = image_tag "/icon.svg", alt: "", class: "logo", width: 40, height: 40
         openSUSE packages
     %nav
-      Search across
+      %span.wide Search across
       -# "any openSUSE" holds third-party repositories, not a distribution.
-      = link_to pluralize(@distributions.count { it.key != "any" }, "distribution"), distributions_path
+      = link_to pluralize(@distributions.count { !it.shared? }, "distribution"), distributions_path
       and #{pluralize(Repository.count, "repository")}
 
   = form_with url: root_path, method: :get, class: "search", role: "search",

@@ -6,7 +6,16 @@ RSpec.describe "Home page" do
 
     get root_path(q: "vim")
 
-    expect(response.body).to include("1 package", "Vi IMproved")
+    expect(response.body).to include(%(1<span class="unit"> package</span>), "Vi IMproved")
+  end
+
+  it "shows 50 results on a page" do
+    51.times { Package.create!(name: format("vim-plugin-%02d", it)) }
+
+    get root_path(q: "vim")
+
+    expect(response.body.scan(%(data-action="selection#pick")).size).to eq(50)
+    expect(response.body).to include("Page 1 of 2")
   end
 
   it "offers no choice of all distributions or architectures, and selects the first distribution and x86_64" do
@@ -19,7 +28,7 @@ RSpec.describe "Home page" do
 
     get root_path(q: "vim", distro: "", arch: "")
 
-    expect(response.body).to match(%r{Search across\s*<a href="/distributions">2 distributions</a>\s*and 1 repository})
+    expect(response.body).to match(%r{<span class="wide">Search across</span>\s*<a href="/distributions">2 distributions</a>\s*and 1 repository})
     expect(response.body).to match(%r{<h3>Install on</h3>\s*<select})
     expect(response.body.scan(/<option[^>]*value="([^"]+)">\1</).flatten).to eq(%w[aarch64 ppc64le s390x x86_64])
     expect(response.body).not_to include("All distributions", "All architectures")
@@ -117,7 +126,7 @@ RSpec.describe "Home page" do
       { repo: "tw", distro: "tumbleweed", arch: "aarch64" } ])
 
     get root_path(q: "vim", distro: "leap-16.0", arch: "aarch64")
-    expect(response.body).to match(%r{<span class="count" id="result-count">1 package</span>})
+    expect(response.body).to match(%r{<span class="count" id="result-count">1<span class="unit"> package</span></span>})
       .and include('<option selected="selected" value="leap-16.0">', '<option selected="selected" value="x86_64">',
         '<option disabled="disabled" value="aarch64">')
     expect(cookies[:arch]).to eq("aarch64")
@@ -142,7 +151,7 @@ RSpec.describe "Home page" do
 
     get root_path(q: "vim"), headers: { "Turbo-Frame" => "results" }
 
-    expect(response.body).to include(%(<turbo-stream action="update" target="result-count"><template>1 package</template></turbo-stream>))
+    expect(response.body).to include(%(<turbo-stream action="update" target="result-count"><template>1<span class="unit"> package</span></template></turbo-stream>))
   end
 
   it "marks the words of the search in the names and summaries of the results" do
@@ -224,27 +233,90 @@ RSpec.describe "Home page" do
   end
 
   it "shows the landing page with the latest updates without a search term" do
-    Package.create!(name: "vim", summary: "Vi IMproved", builds: [ { repo: "tw", distro: "tumbleweed", arch: "aarch64",
+    Package.create!(name: "vim", summary: "Vi IMproved", builds: [ { repo: "leap", distro: "leap-16.0", arch: "aarch64",
       version: "9.2", release: "1", source_rpm: "vim-9.2-1.src.rpm" } ])
-    Changelog.create!(repo: "tw", source_rpm: "vim-9.2-1.src.rpm", entries: [ { "author" => "Ann", "date" => Time.utc(2026, 3, 4), "text" => "- Fix bsc#1" } ])
-    Repository.create!(key: "tw", distribution: distribution("tumbleweed"), project: "openSUSE:Factory", name: "oss", base_url: "https://example.org/tw")
-    Advisory.create!(repo: "tw", advisory_id: "openSUSE-SU-2026:0001-1", severity: "critical", title: "Security update for vim",
+    Changelog.create!(repo: "leap", source_rpm: "vim-9.2-1.src.rpm", entries: [ { "author" => "Ann", "date" => Time.utc(2026, 3, 4), "text" => "- Fix bsc#1" } ])
+    Repository.create!(key: "leap", distribution: distribution("leap-16.0"), project: "openSUSE:Leap:16.0", name: "oss", base_url: "https://example.org/leap")
+    Advisory.create!(repo: "leap", advisory_id: "openSUSE-SU-2026:0001-1", severity: "critical", title: "Security update for vim",
+      description: "This update for vim fixes the following issues:\n\n- Update to 9.2:\n  * CVE-2026-1: crash",
+      references: [ { "type" => "cve", "id" => "CVE-2026-1" }, { "type" => "cve", "id" => "CVE-2026-2" },
+        { "type" => "bugzilla", "id" => "1" }, { "type" => "bugzilla", "id" => "1" }, { "type" => "bugzilla", "id" => "2" },
+        { "type" => "bugzilla", "id" => "3" } ],
       issued_at: 2.days.ago, packages: [ { "name" => "vim", "arch" => "aarch64", "version" => "9.2", "release" => "1" }, { "name" => "vim-data" } ])
-    Advisory.create!(repo: "tw", advisory_id: "openSUSE-RU-2026:0002-1", title: "Recommended update for curl", issued_at: 1.day.ago)
-    Advisory.create!(repo: "tw", advisory_id: "no-date", title: "Undated update")
-    Advisory.create!(repo: "gone", advisory_id: "openSUSE-RU-2026:0003-1", title: "Recommended update for nano-doc",
+    Advisory.create!(repo: "leap", advisory_id: "openSUSE-RU-2026:0002-1", title: "Recommended update for curl", issued_at: 1.day.ago)
+    Advisory.create!(repo: "leap", advisory_id: "no-date", title: "Undated update")
+    Advisory.create!(repo: "leap", advisory_id: "long", title: "Recommended update for #{"x" * 80}", issued_at: 4.days.ago, packages: [ { "name" => "x" } ])
+    # Tumbleweed lists new versions, not advisories. An advisory of a repository that is gone has no distribution.
+    Repository.create!(key: "tw", distribution: distribution("tumbleweed"), project: "openSUSE:Factory", name: "oss", base_url: "https://example.org/tw")
+    Advisory.create!(repo: "tw", advisory_id: "tw-1", title: "Tumbleweed test update", issued_at: 1.day.ago)
+    Advisory.create!(repo: "gone", advisory_id: "gone-1", title: "Gone update", issued_at: 1.day.ago)
+    Advisory.create!(repo: "leap", advisory_id: "openSUSE-RU-2026:0003-1", title: "Recommended update for nano-doc",
       issued_at: 3.days.ago, packages: [ { "name" => "nano-doc", "arch" => "noarch" } ])
 
     [ root_path, root_path(q: " ") ].each do |path|
       get path
 
-      expect(response.body).to include("Latest updates", %(<a data-turbo-frame="_top" href="/?arch=aarch64&amp;distro=tumbleweed&amp;pkg=vim&amp;q=vim">Security update for vim</a>),
-        %(<span class="badge critical">critical</span>), "openSUSE Tumbleweed ·",
-        %(href="/?pkg=nano-doc&amp;q=nano-doc">Recommended update for nano-doc</a>), "<summary>Changelog</summary>", ">bsc#1</a>")
+      expect(response.body).to include("Latest updates", %(<a data-turbo-frame="_top" href="/?arch=aarch64&amp;distro=leap-16.0&amp;pkg=vim&amp;q=vim">Security update for vim</a>),
+        %(<span class="badge critical">critical</span>), %(<span class="fixes">(Fixes 2 CVEs, 1 bug)</span>\n<span class="badge critical">),
+        %(openSUSE Leap 16.0 · 2<span class="unit"> packages</span> ·),
+        %(href="/?distro=leap-16.0&amp;pkg=nano-doc&amp;q=nano-doc">Recommended update for nano-doc</a>), "<summary>Changelog</summary>", ">bsc#1</a>")
       expect(response.body.scan("<summary>Changelog</summary>").size).to eq(1)
+      expect(response.body.scan("<summary>Advisory</summary>").size).to eq(1)
+      expect(response.body).to include(%(title="Recommended update for #{"x" * 80}"), %(>Recommended update for #{"x" * 54}...</a>))
+      expect(response.body).to include(%(* <a target="_blank" rel="nofollow noopener" href="https://www.suse.com/security/cve/CVE-2026-1/">CVE-2026-1</a>: crash))
       expect(response.body.index("Recommended update for curl")).to be < response.body.index("Security update for vim")
-      expect(response.body).not_to include("Vi IMproved", "Undated update", %(href="/?pkg=&amp;q="))
+      expect(response.body).not_to include("Vi IMproved", "Undated update", "Tumbleweed test update", "Gone update", "1 package", "> package<", %(pkg=&amp;q="))
     end
+  end
+
+  it "shows the advisories of the selected distribution, or the new versions for Tumbleweed, and remembers the selection" do
+    { "tw" => "tumbleweed", "leap" => "leap-16.0", "leap15" => "leap-15.6", "vscode" => "any" }
+      .each { |key, distro| Repository.create!(key:, distribution: distribution(distro), project: key, name: key, base_url: "https://example.org/#{key}") }
+    { "tw" => "tw-advisory", "leap" => "leap-advisory", "leap15" => "leap15-advisory" }
+      .each { |repo, title| Advisory.create!(repo:, advisory_id: title, title:, issued_at: 1.day.ago) }
+    { "tw-new" => "tw", "code" => "vscode", "leap-new" => "leap" }.each do |name, repo|
+      Package.create!(name:, builds: [ { name:, repo:, distro: Repository.find_by(key: repo).distro, arch: "x86_64", version: "2.0", version_changed_at: 1.hour.ago } ])
+    end
+    shows = ->(*shown) { expect(%w[tw-advisory leap-advisory leap15-advisory tw-new code leap-new].select { response.body.include?(it) }).to eq(shown) }
+
+    get root_path(updates: "leap-16.0")
+    expect(response.body).to include(%(<option selected="selected" value="leap-16.0">))
+    expect(response.body).not_to include(%(value="any"))
+    shows.("leap-advisory")
+
+    get root_path
+    shows.("leap-advisory")
+
+    get root_path(updates: "tumbleweed")
+    shows.("tw-new", "code")
+
+    get root_path(updates: "")
+    expect(response.body).to include(%(<option value="">All distributions</option>))
+    shows.("leap-advisory", "leap15-advisory", "tw-new", "code")
+  end
+
+  it "lists the new versions of Tumbleweed and the third-party repositories, one for each source package" do
+    { "tw" => [ "tumbleweed", "official" ], "tw-devel" => [ "tumbleweed", "devel" ], "leap" => [ "leap-16.0", "official" ], "vscode" => [ "any", "third-party" ] }
+      .each { |key, (distro, tier)| Repository.create!(key:, distribution: distribution(distro), project: key, name: key, base_url: "https://example.org/#{key}", tier:) }
+    build = ->(name, repo, version, changed, source = "#{name}-#{version}-1.src.rpm") do
+      distro = Repository.find_by(key: repo).distro
+      Package.create!(name:, builds: [ { name:, repo:, distro:, arch: "x86_64", version:, release: "1", source_rpm: source, version_changed_at: changed } ])
+    end
+    build.("vim-data", "tw", "9.2", 1.hour.ago, "vim-9.2-1.src.rpm")
+    build.("vim", "tw", "9.2", 1.hour.ago)
+    build.("code", "vscode", "1.99", 2.hours.ago, nil)
+    build.("devel-tool", "tw-devel", "2.0", 1.hour.ago)
+    build.("leap-tool", "leap", "2.0", 1.hour.ago)
+    build.("old-tool", "tw", "2.0", 8.days.ago)
+    build.("rebuilt-tool", "tw", "2.0", nil)
+    Changelog.create!(repo: "tw", source_rpm: "vim-9.2-1.src.rpm", entries: [ { "author" => "Ann", "date" => Time.utc(2026, 3, 4), "text" => "- Update to 9.2" } ])
+
+    get root_path
+
+    expect(response.body).to include("New versions", %(href="/?arch=x86_64&amp;distro=tumbleweed&amp;pkg=vim&amp;q=vim">vim 9.2</a>),
+      "openSUSE Tumbleweed ·", ">code 1.99</a>", "vscode ·", "- Update to 9.2")
+    expect(response.body.index(">vim 9.2<")).to be < response.body.index(">code 1.99<")
+    expect(response.body).not_to include("vim-data 9.2", "devel-tool", "leap-tool", "old-tool", "rebuilt-tool")
   end
 
   it "shows the changelog of the shown build in a closed section, with links for its references" do

@@ -1,5 +1,6 @@
 -# The entries of a changelog, newest first, in a section that is closed by default.
-%details.more
+-# Sections with the same name close each other.
+%details.more{ name: local_assigns[:name] }
   %summary= title
   - changelog.entries.each do |entry|
     %article.entry

@@ -13,6 +13,58 @@ RSpec.describe "Home page" do
     Package.create!(name: "nano", summary: "Small text editor", builds: [ { repo: "tumbleweed-oss", distro: "tumbleweed", arch: "x86_64" } ])
   end
 
+  it "opens the advisory or the changelog of an update, one at a time, and filters the updates by distribution" do
+    Repository.create!(key: "leap15-oss", distribution: distribution("leap-15.6"), project: "leap15", name: "oss", base_url: "https://example.org/leap15")
+    Package.create!(name: "curl", builds: [ { repo: "leap15-oss", distro: "leap-15.6", arch: "x86_64", version: "8.0", release: "1",
+      source_rpm: "curl-8.0-1.src.rpm" } ])
+    Changelog.create!(repo: "leap15-oss", source_rpm: "curl-8.0-1.src.rpm", entries: [ { "author" => "Ann", "date" => Time.utc(2026, 3, 4), "text" => "- Fix the proxy" } ])
+    Advisory.create!(repo: "leap15-oss", advisory_id: "openSUSE-RU-2026:0001-1", title: "Recommended update for curl", description: "Fixes a crash",
+      issued_at: 1.day.ago, packages: [ { "name" => "curl", "arch" => "x86_64", "version" => "8.0", "release" => "1" } ])
+    Repository.create!(key: "leap-oss", distribution: distribution("leap-16.0"), project: "leap", name: "oss", base_url: "https://example.org/leap")
+    Advisory.create!(repo: "leap-oss", advisory_id: "leap-1", title: "Recommended update for nano", issued_at: 1.day.ago)
+
+    visit root_path
+
+    advisory, changelog = %w[Advisory Changelog].map { find(".updates summary", text: it) }
+    expect([ advisory, changelog ].map { it.evaluate_script("this.getBoundingClientRect().top") }.uniq.size).to eq(1)
+    advisory.click
+    expect(page).to have_text("Fixes a crash")
+    changelog.click
+    expect(page).to have_text("Fix the proxy")
+    expect(page).to have_no_text("Fixes a crash")
+
+    select "openSUSE Leap 16.0", from: "updates"
+    expect(page).to have_text("Recommended update for nano")
+    expect(page).to have_no_text("Recommended update for curl")
+    visit root_path
+    expect(page).to have_select("updates", selected: "openSUSE Leap 16.0")
+    expect(page).to have_no_text("Recommended update for curl")
+  end
+
+  it "fits each screen width, and on a tablet shows the detail pane directly below the selected result" do
+    fits = -> { expect(page.evaluate_script("document.documentElement.scrollWidth <= window.innerWidth")).to be(true) }
+    page.current_window.resize_to(320, 900)
+    visit root_path(q: "editor")
+    expect(page).to have_css(".detail h2")
+    fits.call
+    expect(page).to have_css(".top nav", visible: :hidden)
+    expect(page).to have_css(".search-field .count", exact_text: "2")
+    within(".results") { click_on "vim" }
+    expect(page).to have_css(".result-list li:has(> a[aria-current]) .detail h2", text: "vim")
+    fits.call
+
+    page.current_window.resize_to(800, 900)
+    expect(page).to have_css(".top nav", exact_text: "1 distribution and 1 repository")
+    expect(page).to have_css(".search-field .count", exact_text: "2 packages")
+    expect(page).to have_css(".result-list .detail h2", text: "vim")
+    fits.call
+
+    page.current_window.resize_to(1400, 1000)
+    expect(page).to have_css(".top nav", exact_text: "Search across 1 distribution and 1 repository")
+    expect(page).to have_css(".split > turbo-frame .detail h2", text: "vim")
+    expect(page).to have_no_css(".result-list .detail")
+  end
+
   it "shows the repository status and searches while the user types" do
     visit distributions_path
 
@@ -53,22 +105,24 @@ RSpec.describe "Home page" do
     visit root_path(q: "vim")
     click_on "Clear search"
     expect(page).to have_field("q", with: "")
-    expect(page).to have_css(".landing", text: "Search the packages of the openSUSE distributions")
+    expect(page).to have_css(".landing", text: "Search openSUSE packages")
     expect(page).to have_no_css(".results")
     expect(page).to have_css(".search-field .count", text: "", exact_text: true)
   end
 
   it "opens an update of the landing page as a search with its own address" do
-    Advisory.create!(repo: "tumbleweed-oss", advisory_id: "openSUSE-SU-2026:0001-1", severity: "important",
+    Repository.create!(key: "leap-oss", distribution: distribution("leap-16.0"), project: "leap", name: "oss", base_url: "https://example.org/leap")
+    Package.named("vim").builds.create!(repo: "leap-oss", distro: "leap-16.0", arch: "aarch64", version: "8.0", release: "2.1", tier: "official")
+    Advisory.create!(repo: "leap-oss", advisory_id: "openSUSE-SU-2026:0001-1", severity: "important",
       title: "Security update for vim", issued_at: 1.day.ago, packages: [ { "name" => "vim", "arch" => "aarch64" } ])
     visit root_path
 
     click_on "Security update for vim"
 
     expect(page).to have_css(".detail h2", text: "vim")
-    expect(page).to have_current_path(root_path(arch: "aarch64", distro: "tumbleweed", pkg: "vim", q: "vim"))
+    expect(page).to have_current_path(root_path(arch: "aarch64", distro: "leap-16.0", pkg: "vim", q: "vim"))
     expect(page).to have_field("q", with: "vim")
     expect(page).to have_select("arch", selected: "aarch64")
-    expect(page).to have_css(".detail .facts", text: /Version\s+9.0-1.1/)
+    expect(page).to have_css(".detail .facts", text: /Version\s+8.0-2.1/)
   end
 end

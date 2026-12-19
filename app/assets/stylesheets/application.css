@@ -1,3 +1,9 @@
+/* Breakpoints. A media query cannot read a custom property, so each query repeats its width.
+   - Tablet, width < 1024px: the search results stack, with the detail pane directly below the
+     selected result. app/javascript/controllers/selection_controller.js uses the same width.
+   - Mobile, width < 576px: the header shows only the centered title, and the search field
+     shows the count of the results without the word "packages". */
+
 :root {
   --text: #1b1f23;
   --muted: #5f6b76;
@@ -25,7 +31,7 @@
 }
 
 body { margin: 0; }
-main { max-width: 64rem; margin: 0 auto; padding: 2rem 1rem; }
+main { max-width: 64rem; margin: 0 auto; padding: 1rem 1rem 2rem; }
 h1 { margin-top: 0; }
 h1 .home { color: inherit; text-decoration: none; }
 h2 { margin-top: 2.5rem; }
@@ -33,16 +39,25 @@ a { color: var(--accent); }
 .muted { color: var(--muted); }
 
 .search { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-.search input[type=search] { flex: 1 1 20rem; }
+.search input[type=search] { flex: 1 1 20rem; min-width: 0; }
 .search input, .search select { font: inherit; padding: 0.5rem 0.75rem; border: 1px solid var(--line); border-radius: var(--radius); }
 /* Canvas is the page background of the color scheme: white in light mode. */
-.search select { padding: 0.6rem 0.75rem; background-color: Canvas; color: var(--text); }
+.search select { max-width: 100%; padding: 0.6rem 0.75rem; background-color: Canvas; color: var(--text); }
 
 .top h1 .home { display: flex; align-items: center; gap: 0.6rem; }
-.top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.5rem 1.5rem; }
+/* The h1 has no margin, so that the line beside it centers on the title. */
+.top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem 1.5rem; margin-bottom: 1.25rem; }
+.top h1 { margin: 0; }
+@media (width < 1024px) { .top .wide { display: none; } }
+@media (width < 576px) {
+  .top { justify-content: center; }
+  .top nav { display: none; }
+  .top h1 { line-height: 1.15; }
+  .top h1 .home { flex-direction: column; gap: 0.25rem; text-align: center; }
+}
 
 /* A search input inside a box with a search icon, the count of the results, and a clear button while the input has text. */
-.search-field { flex: 1 1 20rem; display: flex; align-items: center; gap: 0.5rem; padding: 0 0.25rem 0 0.75rem;
+.search-field { flex: 1 1 20rem; min-width: 0; display: flex; align-items: center; gap: 0.5rem; padding: 0 0.25rem 0 0.75rem;
   border: 1px solid color-mix(in srgb, var(--text) 35%, transparent); border-radius: var(--radius); color: var(--muted); }
 .search-field:focus-within { outline: 2px solid var(--accent); outline-offset: -1px; }
 .search .search-field input { flex: 1; min-width: 0; padding: 0.5rem 0; font-size: 1.15rem; border: 0; outline: none; background: none; color: var(--text); }
@@ -52,36 +67,46 @@ a { color: var(--accent); }
 .search-field .icon { width: 1.25rem; height: 1.25rem; }
 .search-field .count { font-size: 0.85rem; white-space: nowrap; }
 .search-field input:placeholder-shown ~ .clear { visibility: hidden; }
+@media (width < 576px) { .search-field .unit { display: none; } }
 
 .icon { flex-shrink: 0; vertical-align: -0.15em; }
 a > .icon:first-child { margin-right: 0.3em; }
 
-/* The search results: a list of packages beside the detail of the selected one. Stacked on narrow screens. */
+/* The search results: a list of packages beside the detail of the selected one. On a tablet, the list
+   has the full width, and the detail pane moves into the item of the selected result. */
 .split { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 2rem; margin-top: 1rem; }
-@media (max-width: 48rem) { .split { grid-template-columns: minmax(0, 1fr); } }
+@media (width < 1024px) { .split { grid-template-columns: minmax(0, 1fr); } }
+.result-list .detail { padding: 0.75rem 0.75rem 1.5rem; }
 .packages { list-style: none; padding: 0; }
 .packages > li { border-bottom: 1px solid var(--line); padding: 0.75rem 0; }
 .packages h3 { margin: 0; font-size: 1.1rem; }
 .packages p { margin: 0.25rem 0; }
 .result-list { list-style: none; padding: 0; margin: 0; }
-.result-list a { display: block; padding: 0.6rem 0.75rem; color: inherit; text-decoration: none; border-radius: var(--radius); }
-.result-list a:hover { background: color-mix(in srgb, var(--accent) 6%, transparent); }
-.result-list a[aria-current] { background: color-mix(in srgb, var(--accent) 14%, transparent); }
-.result-list span { display: block; font-size: 0.9rem; }
+.result-list > li > a { display: block; padding: 0.6rem 0.75rem; color: inherit; text-decoration: none; border-radius: var(--radius); }
+.result-list > li > a:hover { background: color-mix(in srgb, var(--accent) 6%, transparent); }
+.result-list > li > a[aria-current] { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.result-list > li > a span { display: block; font-size: 0.9rem; }
 /* The search words in bold on a soft yellow, the rest of a result name in medium weight. */
 mark { background: color-mix(in srgb, #f2c94c 18%, transparent); color: inherit; font-weight: 700; border-radius: 2px; }
-.result-list strong { font-weight: 500; }
+.result-list > li > a strong { font-weight: 500; }
 .detail h2 { margin: 0; font-size: 1.8rem; }
 /* The page without a search term. */
 .landing { max-width: 48rem; margin-top: 1.5rem; }
 .landing .lead { font-size: 1.15rem; }
 .landing h2 { font-size: 1.2rem; margin-top: 2rem; }
+.updates-filter { align-items: center; justify-content: space-between; margin-top: 2rem; }
+.updates-filter h2 { margin: 0; }
 .updates { list-style: none; padding: 0; margin: 0; }
 .updates li { padding: 0.5rem 0; border-bottom: 1px solid var(--line); }
 .updates .muted { display: block; font-size: 0.85rem; }
-/* A small changelog toggle under each update, without the lines of the detail pane. */
+.updates .fixes { color: var(--muted); font-size: 0.85rem; }
+/* Small advisory and changelog toggles under each update, without the lines of the detail pane. */
 .updates .more summary { display: inline-flex; padding: 0.25rem 0 0; font-size: 0.85rem; font-weight: normal; color: var(--accent); }
 .updates .more summary::after { margin-left: 0.2rem; }
+/* The toggles side by side. The content of the open one fills a line below them. */
+.toggles { display: flex; flex-wrap: wrap; column-gap: 1rem; }
+.toggles details { display: contents; }
+.toggles details::details-content { order: 1; flex-basis: 100%; }
 .detail h2 a { text-decoration: none; }
 .detail .facts { margin: 1.5rem 0; }
 .note { color: var(--warn); font-size: 0.9rem; margin: 0 0 0.5rem; }
@@ -94,7 +119,8 @@ mark { background: color-mix(in srgb, #f2c94c 18%, transparent); color: inherit;
 .facts dt { color: var(--muted); }
 .facts dd { margin: 0; }
 .facts .error { color: var(--error); font-size: 0.85rem; }
-.pagination { display: flex; gap: 1rem; align-items: center; }
+/* Centered below the list, after a divider. */
+.pagination { display: flex; gap: 1rem; align-items: center; justify-content: center; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--line); }
 .commands { position: relative; }
 /* A light tint of the text color: gray in light and in dark mode. */
 .commands pre { margin: 0; overflow-x: auto; padding: 1rem 3.5rem 1rem 1rem; border: 1px solid var(--line); border-radius: var(--radius);
