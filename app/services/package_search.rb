@@ -1,13 +1,19 @@
 # Package search on MongoDB's built-in indexes (phase 1 of the design).
 # Results rank in this order: exact name, name prefix, match inside the name
-# (name_tokens), then the $text score over name and summary. An empty query
-# returns all packages that match the filters, in the order of their names.
+# (name_tokens), a file of a build, then the $text score over name and
+# summary. An empty query returns all packages that match the filters, in the
+# order of their names.
 class PackageSearch
   PER_PAGE = 20
   MAX_PER_PAGE = 100
   MAX_QUERY_LENGTH = 100
-  # ponytail: each of the three queries returns at most this many names, so total stops at 3 x CANDIDATES. Move to $search (phase 2) for exact counts.
+  # ponytail: each of the four queries returns at most this many names, so total stops at 4 x CANDIDATES. Move to $search (phase 2) for exact counts.
   CANDIDATES = 500
+  # A query without a slash finds the commands of that name in these directories.
+  # ponytail: misses commands in other bin directories, such as /usr/lib/foo/bin. Match the file names alone if users miss them.
+  BIN_DIRS = %w[/usr/bin /usr/sbin /bin /sbin].freeze
+  # A path query that leads only into one of these, such as /usr/b while the user types, matches most packages.
+  TOP_DIRS = [ *BIN_DIRS, "/etc", "/usr" ].map { "#{it}/" }.freeze
 
   Result = Data.define(:packages, :total, :page, :per_page)
   # The fields that the API shows. The home page loads fewer.
@@ -58,11 +64,21 @@ class PackageSearch
     tokens = key.split(/[\s\-_.+]+/).reject(&:empty?)
     prefix = name_keys(name_key: /\A#{Regexp.escape(key)}/)
     token = tokens.empty? ? [] : name_keys(name_tokens: { "$all" => tokens.map { /\A#{Regexp.escape(it)}/ } })
-    self.class.rank(key, prefix, token, text_keys)
+    self.class.rank(key, prefix, token, file_keys + text_keys)
   end
 
-  def name_keys(filter)
-    Package.collection.find(filter.merge(build_filter)).projection(name_key: 1)
+  # The packages with a build that has a file that starts with the query, such
+  # as /etc/ssh/, if it starts with a slash. Else those with a command of that
+  # name, in the case of the query or in lowercase, such as rg for ripgrep.
+  def file_keys
+    return name_keys({}, { "$in" => BIN_DIRS.product([ @query, @query.downcase ]).map { it.join("/") } }) unless @query.start_with?("/")
+    return [] if TOP_DIRS.any? { it.start_with?(@query) }
+
+    name_keys({}, /\A#{Regexp.escape(@query)}/)
+  end
+
+  def name_keys(filter, files = nil)
+    Package.collection.find(filter.merge(build_filter(files))).projection(name_key: 1)
       .sort(name_key: 1).limit(CANDIDATES).map { it["name_key"] }
   end
 
@@ -73,8 +89,10 @@ class PackageSearch
       .projection(name_key: 1, score:).sort(score:, name_key: 1).limit(CANDIDATES).map { it["name_key"] }
   end
 
-  def build_filter
+  # With files, the same build must also have a file that matches it.
+  def build_filter(files = nil)
     conditions = {}
+    conditions["files"] = files if files
     conditions["distro"] = @distro if @distro
     conditions["arch"] = { "$in" => [ @arch, "noarch" ] } if @arch
     conditions.empty? ? {} : { "builds" => { "$elemMatch" => conditions } }

@@ -1,8 +1,8 @@
 require "rails_helper"
 
 RSpec.describe PackageSearch do
-  def package(name, summary: "A package", distro: "tumbleweed", arch: "x86_64")
-    Package.create!(name:, summary:, builds: [ { repo: "tw-oss", distro:, arch:, version: "1", release: "1" } ])
+  def package(name, summary: "A package", distro: "tumbleweed", arch: "x86_64", files: [])
+    Package.create!(name:, summary:, builds: [ { repo: "tw-oss", distro:, arch:, version: "1", release: "1", files: } ])
   end
 
   def names(query, **options)
@@ -28,6 +28,22 @@ RSpec.describe PackageSearch do
 
   it "finds words in the summary" do
     expect(names("editor")).to eq(%w[nano])
+  end
+
+  it "finds the packages with a command of that name, or with a file below a path, after the name matches" do
+    package "ripgrep", files: %w[/usr/bin/rg]
+    package "openssh-server", distro: "leap-16.0", files: %w[/etc/ssh/sshd_config /usr/sbin/sshd]
+    package "rgb", files: %w[/usr/bin/showrgb]
+
+    expect(names("rg")).to eq(%w[rgb ripgrep])
+    expect(names("RG")).to eq(%w[rgb ripgrep])
+    expect(names("sshd")).to eq(%w[openssh-server])
+    expect(names("/etc/ssh/")).to eq(%w[openssh-server])
+    expect(names("/usr/bin/r")).to eq(%w[ripgrep])
+    # A path that leads only into a top directory skips the file search.
+    expect(names("/etc/")).to eq([])
+    expect(names("/usr/b")).to eq([])
+    expect(names("sshd", distro: "tumbleweed")).to eq([])
   end
 
   it "filters by distribution and architecture, and counts noarch for every architecture" do
