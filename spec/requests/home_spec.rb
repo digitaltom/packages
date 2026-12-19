@@ -366,11 +366,11 @@ RSpec.describe "Home page" do
 
     get root_path
 
-    expect(response.body).to include("New versions", %(href="/?arch=x86_64&amp;distro=tumbleweed&amp;pkg=vim&amp;q=vim">vim 9.2</a>),
+    expect(response.body).to include(%(href="/?arch=x86_64&amp;distro=tumbleweed&amp;pkg=vim&amp;q=vim">vim 9.2</a>),
       "openSUSE Tumbleweed ·", ">code 1.99</a>", "vscode ·", %(src="/changelogs/#{Changelog.first.id}"))
     expect(response.body).not_to include("- Update to 9.2")
     expect(response.body.index(">vim 9.2<")).to be < response.body.index(">code 1.99<")
-    expect(response.body).not_to include("vim-data 9.2", "devel-tool", "leap-tool", "old-tool", "rebuilt-tool")
+    expect(response.body).not_to include("New versions", "vim-data 9.2", "devel-tool", "leap-tool", "old-tool", "rebuilt-tool")
   end
 
   it "shows the changelog of the shown build in a closed section, with links for its references" do
