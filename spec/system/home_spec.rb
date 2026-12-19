@@ -123,7 +123,7 @@ RSpec.describe "Home page" do
 
     within(".detail") { click_on "vim" }
     expect(page).to have_css("h1", text: "vim")
-    expect(page).to have_css(".repo-group", text: /openSUSE Tumbleweed\s+9.1-1.1\s+tumbleweed-oss\s+official\s+released 1 day ago · x86_64/)
+    expect(page).to have_css(".repo-group", text: /openSUSE Tumbleweed\s+9.1-1.1 · 1 day ago\s+x86_64\s+sudo zypper install vim\s+Repository\s+tumbleweed-oss\s+official/)
 
     click_on "tumbleweed-oss"
     expect(page).to have_css("h1", text: "tumbleweed-oss")

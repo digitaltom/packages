@@ -55,6 +55,9 @@ a { color: var(--accent); }
   .top nav { display: none; }
   .top h1 { line-height: 1.15; }
   .top h1 .home { flex-direction: column; gap: 0.25rem; text-align: center; }
+  /* The properties of the package page and of its builds: each value on its own line, in the full width. */
+  .facts.properties { grid-template-columns: minmax(0, 1fr); }
+  .properties dd + dt { margin-top: 0.5rem; }
 }
 
 /* A search input inside a box with a search icon, the count of the results, and a clear button while the input has text. */
@@ -104,13 +107,18 @@ mark { background: color-mix(in srgb, #f2c94c 18%, transparent); color: inherit;
 .updates .muted { display: block; font-size: 0.85rem; }
 .updates .fixes { color: var(--muted); font-size: 0.85rem; }
 /* Small advisory and changelog toggles under each update, without the lines of the detail pane. */
-.updates .more summary { display: inline-flex; padding: 0.25rem 0 0; font-size: 0.85rem; font-weight: normal; color: var(--accent); }
-.updates .more summary::after { margin-left: 0.2rem; }
+.updates .more summary { padding: 0.25rem 0 0; font-size: 0.85rem; font-weight: normal; color: var(--accent); }
+/* There and in the builds of the package page, the arrow follows the text. */
+:is(.updates, .repo-list) .more summary { display: inline-flex; }
+:is(.updates, .repo-list) .more summary::after { margin-left: 0.2rem; }
 /* The toggles side by side. The content of the open one fills a line below them. */
 .toggles { display: flex; flex-wrap: wrap; column-gap: 1rem; }
 .toggles details { display: contents; }
 .toggles details::details-content { order: 1; flex-basis: 100%; }
 .detail h2 a { text-decoration: none; }
+/* An arrow after the text of the link to the package page. */
+.details-link .icon { margin-left: 0.3em; }
+.details-link { margin: 0.75rem 0 0; }
 .detail .facts { margin: 1.5rem 0; }
 .note { color: var(--warn); font-size: 0.9rem; margin: 0 0 0.5rem; }
 .install-on { align-items: center; margin: 1.5rem 0 0.5rem; }
@@ -120,7 +128,7 @@ mark { background: color-mix(in srgb, #f2c94c 18%, transparent); color: inherit;
 .summary { font-size: 1.15rem; }
 .facts { display: grid; grid-template-columns: max-content 1fr; gap: 0.25rem 1.5rem; }
 .facts dt { color: var(--muted); }
-.facts dd { margin: 0; }
+.facts dd { margin: 0; min-width: 0; }
 .facts .error { color: var(--error); font-size: 0.85rem; }
 /* Centered below the list, after a divider. */
 .pagination { display: flex; gap: 1rem; align-items: center; justify-content: center; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--line); }
@@ -151,6 +159,8 @@ mark { background: color-mix(in srgb, #f2c94c 18%, transparent); color: inherit;
 .repo-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: var(--radius); }
 .repo-list > li { padding: 0.6rem 1rem; }
 .repo-list > li + li { border-top: 1px solid var(--line); }
+/* The script, facts and changelog of the newest version, closer together than in the detail pane. */
+.repo-list .commands, .repo-list .facts { margin: 0.5rem 0; }
 .repo-line { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .repo-name { font-weight: 600; text-decoration: none; }
 .repo-meta { color: var(--muted); font-size: 0.85rem; }

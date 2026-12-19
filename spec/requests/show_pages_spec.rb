@@ -156,6 +156,24 @@ RSpec.describe "Show pages" do
     expect(response.body).not_to include(%(value="x86_64"))
   end
 
+  it "shows the newest version of each repository as the search does: date, script, repository, download and changelog" do
+    package = Package.find_by(name_key: "python3.13-requests")
+    package.builds.first.update!(build_time: 2.months.ago, source_rpm: "python-requests-2.32.3-1.2.src.rpm", package_size: 2048)
+    changelog = Changelog.create!(repo: "leap-16.0-oss", source_rpm: "python-requests-2.32.3-1.2.src.rpm",
+      entries: [ { "author" => "Ann", "date" => Time.utc(2026, 3, 4), "text" => "- Update to 2.32.3" } ])
+
+    get package_path("python3.13-requests")
+
+    expect(response.body).to include("<strong>2.32.3-1.2</strong>", "· <time", "2 months ago",
+      "sudo zypper install python3.13-requests", "<dt>Repository</dt>", "<dt>Download</dt>",
+      "python3.13-requests-2.32.3-1.2.noarch.rpm", "2 KB", %(<span class="badge noarch">noarch</span>), "Package Changelog", %(src="/changelogs/#{changelog.id}"))
+    expect(response.body).not_to include("- Update to 2.32.3", "not officially supported")
+
+    package.builds.first.update!(tier: "devel")
+    get package_path("python3.13-requests")
+    expect(response.body).to include(%(<p class="note">This repository is not officially supported by openSUSE.</p>\n<div class="commands"))
+  end
+
   it "lists every version of a build, newest first" do
     package = Package.find_by(name_key: "python3.13-requests")
     package.builds.first.update!(build_time: Time.utc(2026, 1, 1))

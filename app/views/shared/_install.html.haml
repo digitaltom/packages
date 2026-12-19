@@ -1,0 +1,23 @@
+-# How to get a build: the detail pane of the search and each repository on the package page show it.
+-# builds give the install script and downloads the files. With version, a Version row comes first.
+-# With stacked, the values go below their labels on narrow screens. With lazy, the changelog loads when it opens.
+- if (note = tier_note(build.tier))
+  %p.note= note
+= render "shared/commands", command: install_command(name, builds, repositories)
+%dl.facts{ class: ("properties" if local_assigns[:stacked]) }
+  - if local_assigns[:version]
+    %dt Version
+    %dd
+      = build.version_release
+      - if build.build_time
+        %span.muted · #{time_tag(build.build_time)}
+  %dt Repository
+  %dd
+    = link_to build.repo, repository_path(build.repo), data: { turbo_frame: "_top" }
+    = tier_badge(build.tier)
+  - links = downloads.sort_by(&:arch).filter_map { download_link(it, repositories[it.repo]) }
+  - if links.any?
+    %dt Download
+    %dd= safe_join(links.map { tag.div(it, class: "download-row") })
+- if changelog
+  = render "shared/changelog", changelog:, title: "Package Changelog", lazy: local_assigns[:lazy]

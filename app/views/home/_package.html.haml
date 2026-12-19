@@ -17,25 +17,11 @@
           { selected: @distro, disabled: @distro_choices.map(&:key) - @build_distros }, "aria-label": "Distribution"
         = form.select :arch, HomeController::ARCHES,
           { selected: @arch, disabled: HomeController::ARCHES - @build_arches }, "aria-label": "Architecture"
-      - if (note = tier_note(build&.tier))
-        %p.note= note
-      = render "shared/commands", command: install_command(@package.name, @builds, repositories)
+      - changelog = build.changelog
+      = render "shared/install", name: @package.name, build:, builds: @builds, downloads: [ build ], repositories:,
+        changelog: (changelog if changelog&.entries.present?), version: true
     - else
       %p.muted No build for a listed distribution and architecture.
-    - if build
-      %dl.facts
-        %dt Version
-        %dd
-          = build.version_release
-          - if build.build_time
-            %span.muted · #{time_tag(build.build_time)}
-        %dt Repository
-        %dd
-          = link_to build.repo, repository_path(build.repo), data: { turbo_frame: "_top" }
-          = tier_badge(build.tier)
-        - if (download = download_link(build, repositories[build.repo]))
-          %dt Download
-          %dd.download-row= download
-      -# Closed by default. A click on the summary shows the content.
-      - if (changelog = build.changelog)&.entries.present?
-        = render "shared/changelog", changelog:, title: "Package Changelog"
+    -# The package page with the description, the files and every version, filtered as the pane is.
+    %p.details-link= link_to safe_join([ "All details and versions of this package", icon(:forward) ]),
+      package_path(@package, distro: @distro, arch: @arch), data: { turbo_frame: "_top" }

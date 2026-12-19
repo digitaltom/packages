@@ -93,7 +93,7 @@ RSpec.describe "Home page" do
 
     expect(response.body).to include(%(href="https://mirror.example.org/tw/x86_64/vim-9.2-1.x86_64.rpm"),
       %(aria-label="Download vim-9.2-1.x86_64.rpm"), ">vim-9.2-1.x86_64.rpm</a>", %(<span class="size">3.45 MB</span>), %(<span class="badge devel" title="This repository is not officially supported by openSUSE.">devel</span>),
-      %(<p class="note">This package is not officially supported by openSUSE.</p>))
+      %(<p class="note">This repository is not officially supported by openSUSE.</p>))
   end
 
   it "shows the newest build of the selected distribution and architecture" do
@@ -217,7 +217,8 @@ RSpec.describe "Home page" do
     Package.create!(name: "gdb-next", builds: [ { repo: "devel-tools", distro: "tumbleweed", arch: "x86_64", tier: "devel" } ])
 
     get root_path(q: "vim")
-    expect(response.body).to include(">sudo zypper install vim<", %(<span class="badge official">official</span>))
+    expect(response.body).to include(">sudo zypper install vim<", %(<span class="badge official">official</span>),
+      %(<p class="details-link"><a data-turbo-frame="_top" href="/packages/vim?arch=x86_64&amp;distro=tumbleweed">All details and versions of this package<svg))
     expect(response.body).not_to include("not officially supported")
 
     get root_path(q: "gdb-next")

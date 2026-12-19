@@ -5,7 +5,7 @@
   %h1= @package.name
   %p.summary= @package.summary
   = simple_format(@package.description)
-  %dl.facts
+  %dl.facts.properties
     %dt License
     %dd= @package.license
     - if web_url?(@package.url)
@@ -38,13 +38,19 @@
             = support_tag(distribution) if distribution
           %ul.repo-list
             - repositories.each do |repo, versions|
+              - latest = versions.first
+              - build = latest.first
+              - released = latest.filter_map(&:build_time).max
               %li
                 .repo-line
-                  %strong= versions.first.first.version_release
                   %span
-                    = icon_link :repository, repo, repository_path(repo), class: "muted"
-                    = tier_badge(versions.first.first.tier)
-                = render "builds", builds: versions.first
+                    %strong= build.version_release
+                    - if released
+                      %span.muted · #{time_tag(released)}
+                  -# Some distributions have a repository for each architecture. The pills tell their rows apart.
+                  %span= safe_join(latest.map(&:arch).uniq.sort.map { badge(it) }, " ")
+                = render "shared/install", name: @package.name, build:, builds: latest, downloads: latest, repositories: @repositories,
+                  changelog: @changelogs[[ repo, build.source_rpm ]], lazy: true, stacked: true
                 - if versions.size > 1
                   %details.older
                     %summary= pluralize(versions.size - 1, "older version")

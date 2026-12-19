@@ -20,6 +20,9 @@ class PackagesController < ApplicationController
     @groups = builds.group_by(&:distro).map do |distro, distro_builds|
       [ distro, distro_builds.group_by(&:repo).map { |repo, repo_builds| [ repo, versions(repo_builds) ] } ]
     end
+    # The changelogs of the newest versions, without their entries: the page loads them when the toggle opens.
+    latest = @groups.flat_map { |_, repositories| repositories.map { |_, versions| versions.first.first } }
+    @changelogs = Changelog.by_source(latest.map(&:repo), latest.filter_map(&:source_rpm), only: %i[repo source_rpm])
   end
 
   private
