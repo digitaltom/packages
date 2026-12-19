@@ -85,12 +85,14 @@ class HomeController < ApplicationController
     @version_changelogs = Changelog.by_source(version_repos, @version_updates.filter_map(&:source_rpm))
   end
 
-  # The detail pane offers only the distributions that have builds of the
-  # package, and the architectures that its builds there match. If the package
-  # has no build for the selection, the first offered option takes its place.
+  # The detail pane offers all distributions and architectures, and disables
+  # those without a build of the package. It offers "any openSUSE" only if the
+  # package has a build there. If the package has no build for the selection,
+  # the first option with a build takes its place.
   def choose_builds
     builds = @package.builds
     @build_distros = @distributions.map(&:key) & @package.distros
+    @distro_choices = @distributions.reject { it.shared? && @build_distros.exclude?(it.key) }
     @distro = @distro.presence_in(@build_distros) || @build_distros.first
     @build_arches = @distro ? ARCHES.select { |arch| builds.any? { it.matches?(@distro, arch) } } : []
     @arch = [ @arch, "x86_64" ].find { @build_arches.include?(it) } || @build_arches.first

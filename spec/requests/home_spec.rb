@@ -33,6 +33,17 @@ RSpec.describe "Home page" do
     expect(response.body.scan(/<option[^>]*value="([^"]+)">\1</).flatten).to eq(%w[aarch64 ppc64le s390x x86_64])
     expect(response.body).not_to include("All distributions", "All architectures")
     expect(response.body).to include('<option selected="selected" value="tumbleweed">', '<option selected="selected" value="x86_64">')
+    expect(response.body).to include('<option disabled="disabled" value="leap-16.0">')
+    expect(response.body).not_to include("any openSUSE")
+  end
+
+  it "offers any openSUSE if the package has a build there" do
+    Distribution.create!(key: "any", name: "any openSUSE", position: 1)
+    Package.create!(name: "code", builds: [ { repo: "vscode", distro: "any", arch: "x86_64" } ])
+
+    get root_path(q: "code")
+
+    expect(response.body).to include('<option selected="selected" value="any">any openSUSE</option>')
   end
 
   it "remembers the selected distribution and architecture" do

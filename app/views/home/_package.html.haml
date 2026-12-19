@@ -13,9 +13,8 @@
         = hidden_field_tag :page, params[:page], id: nil if params[:page]
         = hidden_field_tag :pkg, @package.name, id: nil
         %h3 Install on
-        -# Options without a build of the package stay in the list, but disabled.
-        = form.select :distro, @distributions.map { [ it.name, it.key ] },
-          { selected: @distro, disabled: @distributions.map(&:key) - @build_distros }, "aria-label": "Distribution"
+        = form.select :distro, @distro_choices.map { [ it.name, it.key ] },
+          { selected: @distro, disabled: @distro_choices.map(&:key) - @build_distros }, "aria-label": "Distribution"
         = form.select :arch, HomeController::ARCHES,
           { selected: @arch, disabled: HomeController::ARCHES - @build_arches }, "aria-label": "Architecture"
       - if (note = tier_note(build&.tier))
