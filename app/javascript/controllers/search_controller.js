@@ -6,7 +6,7 @@ export default class extends Controller {
 
   submit() {
     clearTimeout(this.timeout)
-    this.timeout = setTimeout(() => this.element.requestSubmit(), 250)
+    this.timeout = setTimeout(() => this.element.requestSubmit(), 150)
   }
 
   // Empties the search field and searches again at once.
