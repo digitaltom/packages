@@ -1,14 +1,15 @@
 #!/bin/bash -e
 
-# Before the web server starts, it creates the MongoDB indexes that the models
-# define, drops the indexes that no model defines anymore, and syncs the
-# repositories from config/repositories.yml. All are safe to run again. The seed
+# Before the web server starts, it drops the MongoDB indexes that no model
+# defines anymore, creates the indexes that the models define, and syncs the
+# repositories from config/repositories.yml. The drop comes first, because a
+# collection can have only one text index. All are safe to run again. The seed
 # asks downloadcontent.opensuse.org for the devel repositories. If that fails, the
 # seed changes nothing and the server starts anyway.
 # Other commands, such as sidekiq, skip this.
 if [ "${@: -2:1}" == "./bin/rails" ] && [ "${@: -1:1}" == "server" ]; then
-  ./bin/rails db:mongoid:create_indexes
   ./bin/rails db:mongoid:remove_undefined_indexes
+  ./bin/rails db:mongoid:create_indexes
   ./bin/rails db:seed || echo "seed failed, the catalog keeps its repositories"
 fi
 

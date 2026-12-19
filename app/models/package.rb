@@ -28,7 +28,7 @@ class Package
   index({ "builds.repo" => 1, "builds.version_changed_at" => -1 })
   index({ "builds.distro" => 1, "builds.arch" => 1 })
   index({ "builds.arch" => 1 })
-  index({ name: "text", summary: "text" }, weights: { name: 10, summary: 2 }, name: "package_text")
+  index({ name: "text", summary: "text" }, weights: { name: 10, summary: 2 })
 
   before_validation do
     self.name_key = self.class.key_for(name)
