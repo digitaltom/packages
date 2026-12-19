@@ -120,6 +120,19 @@ RSpec.describe "Show pages" do
     expect(response.body).not_to include("/api/v1/packages")
   end
 
+  it "lists the programs and the configuration files of all builds" do
+    get package_path("python3.13-requests")
+    expect(response.body).not_to include("<dt>Programs</dt>", "<dt>Config</dt>")
+
+    package = Package.find_by(name_key: "python3.13-requests")
+    package.builds.create!(repo: "tw-oss", distro: "tumbleweed", arch: "x86_64", files: %w[/usr/bin/requests /etc/requests.conf /usr/bin/a])
+    package.builds.create!(repo: "tw-oss", distro: "tumbleweed", arch: "aarch64", files: %w[/usr/bin/requests])
+
+    get package_path("python3.13-requests", distro: "leap-16.0")
+    expect(response.body).to include(%(<dt>Programs</dt>\n<dd>\n<ul class="files">\n<li>/usr/bin/a</li>\n<li>/usr/bin/requests</li>\n</ul>\n</dd>\n) +
+      %(<dt>Config</dt>\n<dd>\n<ul class="files">\n<li>/etc/requests.conf</li>))
+  end
+
   it "filters the builds of a package by distribution and architecture" do
     package = Package.find_by(name_key: "python3.13-requests")
     package.builds.create!(repo: "tw-oss", distro: "tumbleweed", arch: "x86_64", version: "2.32.4", release: "1.1")

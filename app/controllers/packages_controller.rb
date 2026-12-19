@@ -5,6 +5,7 @@ class PackagesController < ApplicationController
     order = @distributions.keys
     builds = @package.builds.sort_by { [ order.index(it.distro) || order.size, it.repo ] }
     @repositories = @package.repositories
+    @config, @programs = @package.config_and_programs
     @distro = params[:distro].to_s.presence
     @arches = builds.map(&:arch).uniq.sort
     # The search links here with its filters. Its architecture filter also

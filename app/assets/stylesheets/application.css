@@ -125,9 +125,10 @@ mark { background: color-mix(in srgb, #f2c94c 18%, transparent); color: inherit;
 /* Centered below the list, after a divider. */
 .pagination { display: flex; gap: 1rem; align-items: center; justify-content: center; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--line); }
 .commands { position: relative; }
-/* A light tint of the text color: gray in light and in dark mode. */
-.commands pre { margin: 0; overflow-x: auto; padding: 1rem 3.5rem 1rem 1rem; border: 1px solid var(--line); border-radius: var(--radius);
+/* A script box, also for each file of a package. A light tint of the text color: gray in light and in dark mode. */
+.commands pre, .files li { border: 1px solid var(--line); border-radius: var(--radius);
   background: color-mix(in srgb, var(--text) 5%, transparent); font-size: 0.95rem; }
+.commands pre { margin: 0; overflow-x: auto; padding: 1rem 3.5rem 1rem 1rem; }
 /* The copy button is the main action of the detail pane. Canvas is the page background of the color scheme. */
 .commands button { position: absolute; top: 0.4rem; right: 0.4rem; display: flex; padding: 0.4rem;
   color: Canvas; background: var(--accent); border: 1px solid var(--accent); border-radius: calc(var(--radius) - 2px); cursor: pointer; }
@@ -161,6 +162,9 @@ mark { background: color-mix(in srgb, #f2c94c 18%, transparent); color: inherit;
 .older summary { cursor: pointer; color: var(--muted); font-size: 0.85rem; margin-top: 0.25rem; }
 .older ul { list-style: none; margin: 0.25rem 0 0; padding: 0 0 0 1rem; border-left: 2px solid var(--line); }
 .older li { padding: 0.2rem 0; }
+/* Each file of a package in its own box, in the font of the script box. A long path breaks anywhere. */
+.files { display: flex; flex-wrap: wrap; gap: 0.3rem; list-style: none; margin: 0; padding: 0; }
+.files li { padding: 0.1rem 0.5rem; font-family: monospace; overflow-wrap: anywhere; }
 .repo-list .error { color: var(--error); font-size: 0.85rem; overflow-wrap: anywhere; }
 
 /* A pill in the color of the status or tier, on a light tint of the same color. */

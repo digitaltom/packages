@@ -76,6 +76,10 @@ class Package
   # { key => Repository } of the repositories with builds of this package.
   def repositories = Repository.where(:key.in => builds.map(&:repo).uniq).index_by(&:key)
 
+  # [ config, programs ]: the files of all builds, sorted. The import keeps only
+  # the files in /etc, the configuration, and in bin directories, the programs.
+  def config_and_programs = builds.flat_map(&:files).uniq.sort.partition { it.start_with?("/etc/") }
+
   # The parts of the name, split on - _ . +, and every suffix of each part
   # with at least 3 characters, so that a search for "office" finds
   # "libreoffice".

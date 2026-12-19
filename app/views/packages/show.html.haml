@@ -11,6 +11,13 @@
     - if web_url?(@package.url)
       %dt Homepage
       %dd= link_to @package.url, @package.url, rel: "nofollow noopener"
+    - { "Programs" => @programs, "Config" => @config }.each do |label, files|
+      - next if files.empty?
+      %dt= label
+      %dd
+        %ul.files
+          - files.each do |file|
+            %li= file
 
   %h2 Builds
   = form_with url: package_path(@package), method: :get, class: "search",
