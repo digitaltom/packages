@@ -26,8 +26,8 @@
         -# Leads back to the last search, with the last search term as a breadcrumb.
         - search = session[:search] || {}
         = link_to root_path(search) do
-          = icon(:back)
-          openSUSE packages
+          -# No space after the icon: its margin is the gap, as in the other icon links.
+          = safe_join([ icon(:back), "openSUSE packages" ])
           - if search["q"].present?
             %span.muted › “#{search["q"]}”
     = yield
