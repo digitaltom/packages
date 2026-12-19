@@ -31,3 +31,7 @@
           - if search["q"].present?
             %span.muted › “#{search["q"]}”
     = yield
+    -# The AGPL asks that the users of the website can get its source code.
+    %footer
+      = link_to "Source code on GitHub", "https://github.com/digitaltom/packages"
+      · AGPL-3.0

@@ -285,10 +285,10 @@ RSpec.describe "Home page" do
       .each { |key, distro| Repository.create!(key:, distribution: distribution(distro), project: key, name: key, base_url: "https://example.org/#{key}") }
     { "tw" => "tw-advisory", "leap" => "leap-advisory", "leap15" => "leap15-advisory" }
       .each { |repo, title| Advisory.create!(repo:, advisory_id: title, title:, issued_at: 1.day.ago) }
-    { "tw-new" => "tw", "code" => "vscode", "leap-new" => "leap" }.each do |name, repo|
+    { "tw-new" => "tw", "codium" => "vscode", "leap-new" => "leap" }.each do |name, repo|
       Package.create!(name:, builds: [ { name:, repo:, distro: Repository.find_by(key: repo).distro, arch: "x86_64", version: "2.0", version_changed_at: 1.hour.ago } ])
     end
-    shows = ->(*shown) { expect(%w[tw-advisory leap-advisory leap15-advisory tw-new code leap-new].select { response.body.include?(it) }).to eq(shown) }
+    shows = ->(*shown) { expect(%w[tw-advisory leap-advisory leap15-advisory tw-new codium leap-new].select { response.body.include?(it) }).to eq(shown) }
 
     get root_path(updates: "leap-16.0")
     expect(response.body).to include(%(<option selected="selected" value="leap-16.0">))
@@ -299,11 +299,11 @@ RSpec.describe "Home page" do
     shows.("leap-advisory")
 
     get root_path(updates: "tumbleweed")
-    shows.("tw-new", "code")
+    shows.("tw-new", "codium")
 
     get root_path(updates: "")
     expect(response.body).to include(%(<option value="">All distributions</option>))
-    shows.("leap-advisory", "leap15-advisory", "tw-new", "code")
+    shows.("leap-advisory", "leap15-advisory", "tw-new", "codium")
   end
 
   it "lists the new versions of Tumbleweed and the third-party repositories, one for each source package" do
@@ -361,6 +361,16 @@ RSpec.describe "Home page" do
   end
 
   def linux_firefox(arch) = "Mozilla/5.0 (X11; Linux #{arch}; rv:140.0) Gecko/20100101 Firefox/140.0"
+end
+
+RSpec.describe "Page footer" do
+  it "links the source code on every page" do
+    [ root_path, distributions_path, stats_path ].each do |path|
+      get path
+
+      expect(response.body).to include(%(<footer>\n<a href="https://github.com/digitaltom/packages">Source code on GitHub</a>))
+    end
+  end
 end
 
 RSpec.describe "OpenSearch description" do
