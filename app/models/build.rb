@@ -14,6 +14,9 @@ class Build
   field :release, type: String
   field :tier, type: String
   field :build_time, type: Time
+  # When the import saw the newest version of the package go up in this
+  # repository. A rebuild keeps it. nil until the first version update.
+  field :version_changed_at, type: Time
   # Path of the RPM file below the URL of the repository.
   field :location, type: String
   # Digest of the repository data for this package. See RepositoryImport.
@@ -35,6 +38,9 @@ class Build
   def version_release
     "#{version}-#{release}"
   end
+
+  # The name of the source package, such as vim for vim-9.1.2-1.1.src.rpm, or nil.
+  def source_name = source_rpm&.delete_suffix(".src.rpm")&.sub(/-[^-]+-[^-]+\z/, "")
 
   # [ epoch, version, release ], for RpmVersion.compare_evr.
   def evr = [ epoch, version, release ]

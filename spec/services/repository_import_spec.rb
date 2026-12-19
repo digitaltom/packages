@@ -9,7 +9,8 @@ RSpec.describe RepositoryImport do
   # Serves content as primary.xml, and files ({ type => content }) as the
   # other metadata files, each with a matching checksum.
   # Without signing_key, the repository has no repomd.xml.key.
-  def stub_repodata(fixture, checksum: fixture, content: file_fixture("repodata/#{fixture}").read, files: {}, signing_key: nil)
+  def stub_repodata(fixture, checksum: fixture, content: file_fixture("repodata/#{fixture}").read, files: {}, signing_key: nil,
+    published_at: Time.utc(2026, 12, 1))
     served = { "primary.xml" => content }
     data = { "primary" => data_file("repodata/primary.xml", content) }
     files.each do |type, body|
@@ -17,7 +18,7 @@ RSpec.describe RepositoryImport do
       served[name] = body
       data[type] = data_file("repodata/#{name}", body)
     end
-    allow(Repodata).to receive(:repomd).and_return(Repodata::RepomdFile.new(checksum:, published_at: Time.utc(2026, 12, 1), files: data))
+    allow(Repodata).to receive(:repomd).and_return(Repodata::RepomdFile.new(checksum:, published_at:, files: data))
     allow(Repodata).to receive(:request) do |url, &block|
       raise Repodata::NotFound, "GET #{url} returned 404" if url.end_with?("repomd.xml.key") && !signing_key
 
@@ -144,6 +145,24 @@ RSpec.describe RepositoryImport do
     import = described_class.new(repository)
     import.call
     expect(import.stats).to include(packages_added: 1, packages_removed: 1, builds_added: 1, builds_removed: 1)
+  end
+
+  it "stores when the version of a package went up, and keeps that time for a rebuild" do
+    changed_at = -> { Package.all.to_h { |package| [ package.name, package.builds.map(&:version_changed_at).uniq ] } }
+    fixture = file_fixture("repodata/primary.xml").read
+    stub_repodata("primary.xml")
+    described_class.new(repository).call
+    expect(changed_at.call).to eq("vim" => [ nil ], "vim-data" => [ nil ], "python3.13-dollar" => [ nil ])
+
+    # vim and vim-data get a new version, python3.13-dollar only a new release.
+    updated = fixture.gsub('ver="9.1.2"', 'ver="9.2.0"').sub('ver="1.0" rel="1.1"', 'ver="1.0" rel="2.1"')
+    stub_repodata("primary.xml", checksum: "2", content: updated, published_at: Time.utc(2026, 12, 2))
+    described_class.new(repository).call
+    expect(changed_at.call).to eq("vim" => [ Time.utc(2026, 12, 2) ], "vim-data" => [ Time.utc(2026, 12, 2) ], "python3.13-dollar" => [ nil ])
+
+    stub_repodata("primary.xml", checksum: "3", content: updated.gsub('ver="9.2.0" rel="1.1"', 'ver="9.2.0" rel="1.2"'), published_at: Time.utc(2026, 12, 3))
+    described_class.new(repository).call
+    expect(changed_at.call).to eq("vim" => [ Time.utc(2026, 12, 2) ], "vim-data" => [ Time.utc(2026, 12, 2) ], "python3.13-dollar" => [ nil ])
   end
 
   it "skips debug packages" do

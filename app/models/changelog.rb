@@ -10,4 +10,11 @@ class Changelog
   field :entries, type: Array, default: []
 
   index({ repo: 1, source_rpm: 1 }, unique: true)
+
+  # { [ repo, source_rpm ] => Changelog } of these repositories and source RPMs, without empty changelogs.
+  def self.by_source(repos, source_rpms)
+    return {} if source_rpms.empty?
+
+    where(:repo.in => repos.uniq, :source_rpm.in => source_rpms.uniq, :entries.ne => []).index_by { [ it.repo, it.source_rpm ] }
+  end
 end

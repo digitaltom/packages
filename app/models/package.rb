@@ -24,7 +24,8 @@ class Package
 
   index({ name_key: 1 }, unique: true)
   index({ name_tokens: 1 })
-  index({ "builds.repo" => 1 })
+  # Also serves the queries on builds.repo alone, and Package.version_updates.
+  index({ "builds.repo" => 1, "builds.version_changed_at" => -1 })
   index({ "builds.distro" => 1, "builds.arch" => 1 })
   index({ "builds.arch" => 1 })
   index({ name: "text", summary: "text" }, weights: { name: 10, summary: 2 }, name: "package_text")
@@ -39,6 +40,35 @@ class Package
   end
 
   def self.named(name) = find_by(name_key: key_for(name))
+
+  # How far back Package.version_updates looks.
+  VERSION_UPDATE_PERIOD = 7.days
+
+  # The newest version updates in these repositories, newest first: one Build
+  # for each source RPM. It takes the binary package with the name of the
+  # source package where there is one, such as vim and not vim-data.
+  # ponytail: unwinds every package with an update in the period. Store the updates in their own collection if the landing page gets slow.
+  def self.version_updates(repos, limit)
+    return [] if repos.empty?
+
+    recent = { repo: { "$in" => repos }, version_changed_at: { "$gte" => VERSION_UPDATE_PERIOD.ago } }
+    collection.aggregate([
+      { "$match" => { builds: { "$elemMatch" => recent } } },
+      { "$unwind" => "$builds" },
+      { "$replaceWith" => "$builds" },
+      { "$match" => recent },
+      # Leaves out the large fields, such as the file list.
+      { "$project" => { repo: 1, distro: 1, name: 1, arch: 1, version: 1, source_rpm: 1, version_changed_at: 1 } },
+      { "$sort" => { version_changed_at: -1, name: 1 } },
+      { "$group" => { _id: [ "$repo", { "$ifNull" => [ "$source_rpm", "$name" ] } ], build: { "$first" => "$$ROOT" }, names: { "$addToSet" => "$name" } } },
+      { "$sort" => { "build.version_changed_at" => -1, "build.name" => 1 } },
+      { "$limit" => limit }
+    ]).map do |group|
+      build = Build.instantiate(group["build"])
+      build.name = build.source_name if group["names"].include?(build.source_name)
+      build
+    end
+  end
 
   # { key => Repository } of the repositories with builds of this package.
   def repositories = Repository.where(:key.in => builds.map(&:repo).uniq).index_by(&:key)

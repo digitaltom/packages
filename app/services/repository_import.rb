@@ -75,6 +75,7 @@ class RepositoryImport
     @downloaded = repomd.primary.size
     signing_key = Repodata.signing_key(repository.base_url)
     packages = read_builds(repomd)
+    @published_at = repomd.published_at || Time.current
     add_package_data(repomd, packages)
     existing = existing_builds
 
@@ -102,15 +103,30 @@ class RepositoryImport
       "deleted #{delimited(deleted)} without builds, #{memory}"
   end
 
-  # { name_key => { digest:, builds: [ [ name, arch, epoch, version, release ] ] } }
+  # { name_key => { digest:, builds: [ [ name, arch, epoch, version, release ] ], version_changed_at: } }
   # of the packages that this repository has in the catalog.
   def existing_builds
     own = { "$filter" => { input: "$builds", cond: { "$eq" => [ "$$this.repo", repository.key ] } } }
     fields = %w[name arch epoch version release digest].map { "$$this.#{it}" }
     Package.collection.aggregate([
       { "$match" => { "builds.repo" => repository.key } },
-      { "$project" => { _id: 0, name_key: 1, builds: { "$map" => { input: own, in: fields } } } }
-    ]).to_h { [ it["name_key"], { digest: it["builds"].first&.last, builds: it["builds"].map { |build| build.first(5) } } ] }
+      { "$project" => { _id: 0, name_key: 1, builds: { "$map" => { input: own, in: fields } },
+        version_changed_at: { "$max" => { "$map" => { input: own, in: "$$this.version_changed_at" } } } } }
+    ]).to_h do
+      [ it["name_key"], { digest: it["builds"].first&.last, builds: it["builds"].map { |build| build.first(5) },
+        version_changed_at: it["version_changed_at"] } ]
+    end
+  end
+
+  # When the newest version of the package last went up in this repository:
+  # the publish time of this repository data for a version update, else the
+  # time of the old builds. A rebuild (only a new release) keeps the time. A
+  # new package, and so the first import of a repository, has none.
+  def version_changed_at(entry, old)
+    return unless old
+
+    newest = ->(keys) { keys.map { |key| [ key[2], key[3], nil ] }.max { |a, b| RpmVersion.compare_evr(a, b) } }
+    RpmVersion.compare_evr(newest.(entry[:builds].keys), newest.(old[:builds])).positive? ? @published_at : old[:version_changed_at]
   end
 
   # Returns the number of packages that it wrote.
@@ -125,7 +141,7 @@ class RepositoryImport
 
     written = 0
     changed.each_slice(BATCH_SIZE) do |batch|
-      Package.collection.bulk_write(batch.map { |key, entry, digest| upsert(key, entry, digest) }, ordered: false)
+      Package.collection.bulk_write(batch.map { |key, entry, digest| upsert(key, entry, digest, version_changed_at(entry, existing[key])) }, ordered: false)
       written += batch.size
       progress { "wrote #{delimited(written)} of #{delimited(changed.size)} packages (#{percent(written, changed.size)})" }
     end
@@ -243,8 +259,8 @@ class RepositoryImport
   # Replaces this repository's builds of one package in a single atomic
   # update. The values go through $literal, because a value that starts
   # with "$" would otherwise be read as a field path.
-  def upsert(key, entry, digest)
-    builds = entry[:builds].values.map { build_document(it, digest) }
+  def upsert(key, entry, digest, version_changed_at)
+    builds = entry[:builds].values.map { build_document(it, digest, version_changed_at) }
     take_metadata = { "$gte" => [ repository.priority, { "$ifNull" => [ "$metadata_priority", -Float::INFINITY ] } ] }
     # A field that the repository does not publish keeps its value.
     metadata = METADATA.select { entry[:metadata].key?(it) }.to_h do |field|
@@ -296,10 +312,10 @@ class RepositoryImport
   def human_size(bytes) = number_to_human_size(bytes)
   def percent(part, total) = total.to_i.positive? ? "#{(100.0 * part / total).floor}%" : "?%"
 
-  def build_document(pkg, digest)
-    pkg.slice(*BUILD_FIELDS).compact.stringify_keys.merge(
+  def build_document(pkg, digest, version_changed_at)
+    pkg.slice(*BUILD_FIELDS).stringify_keys.merge(
       "_id" => BSON::ObjectId.new, "repo" => repository.key, "distro" => repository.distro, "tier" => repository.tier,
-      "build_time" => Time.at(pkg[:build_time]).utc, "digest" => digest
-    )
+      "build_time" => Time.at(pkg[:build_time]).utc, "digest" => digest, "version_changed_at" => version_changed_at
+    ).compact
   end
 end

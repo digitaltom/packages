@@ -12,7 +12,7 @@ Before you start, set the three variables in your shell, for example `export RED
 2. Start the web server: `docker run -d -p 80:80 -e SECRET_KEY_BASE -e MONGODB_URI -e REDIS_URL --name packages packages`
 3. Start the background worker: `docker run -d -e SECRET_KEY_BASE -e MONGODB_URI -e REDIS_URL --name packages-worker packages bundle exec sidekiq`
 
-Before the web server starts, `bin/docker-entrypoint` runs `bin/rails db:mongoid:create_indexes` and `bin/rails db:seed`. These create the MongoDB indexes and sync the repositories from `config/repositories.yml`. Thus each start of a new image applies the changes to the indexes and to the repositories. The seed needs access to downloadcontent.opensuse.org. If the seed fails, the catalog keeps its repositories and the server starts anyway.
+Before the web server starts, `bin/docker-entrypoint` runs `bin/rails db:mongoid:create_indexes`, `bin/rails db:mongoid:remove_undefined_indexes` and `bin/rails db:seed`. These create the MongoDB indexes that the models define, drop the indexes that no model defines, and sync the repositories from `config/repositories.yml`. Thus each start of a new image applies the changes to the indexes and to the repositories. An index that you create by hand in the database is also dropped at the next start, so define each index in its model. The seed needs access to downloadcontent.opensuse.org. If the seed fails, the catalog keeps its repositories and the server starts anyway.
 
 The web container starts Thruster on port 80. Thruster compresses and caches HTTP responses, and sends the requests to Puma. Production sends all HTTP requests to HTTPS, so put a proxy with a TLS certificate in front of port 80.
 
