@@ -5,10 +5,11 @@ class RepositoriesController < ApplicationController
 
   # The home page and the distribution page load this table in a lazy Turbo
   # Frame, because the status check reads the repomd.xml of every repository.
-  # With distro, shows only the repositories of that distribution.
+  # With distro, shows only the repositories of that distribution, and the
+  # "any" repositories that serve every distribution.
   def index
     @repositories = Repository.order_by(key: 1)
-    @repositories = @repositories.where(distro: params[:distro]) if params[:distro].present?
+    @repositories = @repositories.where(:distro.in => [ params[:distro], Distribution::ANY ]) if params[:distro].present?
     @repositories = @repositories.to_a
     @groups = Repository.by_distribution(@repositories)
     @repomds = Repository.published_repomds(@repositories, expires_in: CHECKSUM_TTL)

@@ -46,12 +46,15 @@ RSpec.describe "Repositories" do
       base_url: "https://example.org/devel", tier: "devel")
     Repository.create!(key: "leap-oss", distribution: distribution("leap-16.0"), project: "openSUSE:Leap:16.0", name: "oss",
       base_url: "https://example.org/leap")
+    Repository.create!(key: "vscode", distribution: distribution("any"), project: "packages.microsoft.com", name: "vscode",
+      base_url: "https://example.org/vscode", tier: "third-party")
     allow(Repodata).to receive(:repomd).and_raise(Repodata::Error, "down")
 
     get repositories_path(distro: "leap-16.0")
 
-    order = [ "Official repositories", "leap-oss", "Other repositories", "aaa-devel" ].map { response.body.index(it) }
+    order = [ "Official repositories", "leap-oss", "Other repositories", "aaa-devel", "vscode" ].map { response.body.index(it) }
     expect(order).to eq(order.sort)
+    expect(response.body.scan("Other repositories").size).to eq(1)
   end
 
   it "shows the error of a failed import in the status" do

@@ -150,6 +150,18 @@ shared:
         - { key: tumbleweed-kde-applications, project: "KDE:Applications", name: KDE_Frameworks5_openSUSE_Tumbleweed, path: "repositories/KDE:/Applications/KDE_Frameworks5_openSUSE_Tumbleweed", priority: -10, tier: devel }
         - { key: tumbleweed-kernel-head, project: "Kernel:HEAD", name: standard, path: "repositories/Kernel:/HEAD/standard", priority: -10, tier: devel }
         - { key: tumbleweed-packman, project: "Packman", name: openSUSE_Tumbleweed, url: "https://ftp.gwdg.de/pub/linux/misc/packman/suse/openSUSE_Tumbleweed", priority: -10, tier: third-party }
+        - { key: tumbleweed-nvidia, project: "download.nvidia.com", name: tumbleweed, url: "https://download.nvidia.com/opensuse/tumbleweed", priority: -10, tier: third-party }
+        - { key: tumbleweed-tailscale, project: "pkgs.tailscale.com", name: tumbleweed-x86_64, url: "https://pkgs.tailscale.com/stable/opensuse/tumbleweed/x86_64", priority: -10, tier: third-party }
+    - key: leap-16.1
+      name: openSUSE Leap 16.1
+      url: https://get.opensuse.org/leap/16.1/
+      devel_repositories: ["16.1", openSUSE_Leap_16.1]
+      repositories:
+        - { key: leap-16.1-oss, project: "openSUSE:Leap:16.1", name: oss, path: distribution/leap/16.1/repo/oss, priority: 5 }
+        - { key: leap-16.1-non-oss, project: "openSUSE:Leap:16.1:NonFree", name: non-oss, path: distribution/leap/16.1/repo/non-oss, priority: 5 }
+        - { key: leap-16.1-packman, project: "Packman", name: openSUSE_Leap_16.1, url: "https://ftp.gwdg.de/pub/linux/misc/packman/suse/openSUSE_Leap_16.1", priority: -10, tier: third-party }
+        - { key: leap-16.1-nvidia, project: "download.nvidia.com", name: leap-16.1, url: "https://download.nvidia.com/opensuse/leap/16.1", priority: -10, tier: third-party }
+        - { key: leap-16.1-tailscale, project: "pkgs.tailscale.com", name: leap-16.1-x86_64, url: "https://pkgs.tailscale.com/stable/opensuse/leap/16.1/x86_64", priority: -10, tier: third-party }
     - key: leap-16.0
       name: openSUSE Leap 16.0
       url: https://get.opensuse.org/leap/16.0/
@@ -159,6 +171,8 @@ shared:
         - { key: leap-16.0-non-oss, project: "openSUSE:Leap:16.0:NonFree", name: non-oss, path: distribution/leap/16.0/repo/non-oss, priority: 5 }
         - { key: leap-16.0-kde-applications, project: "KDE:Applications", name: KDE_Frameworks5_openSUSE_Leap_16.0, path: "repositories/KDE:/Applications/KDE_Frameworks5_openSUSE_Leap_16.0", priority: -10, tier: devel }
         - { key: leap-16.0-packman, project: "Packman", name: openSUSE_Leap_16.0, url: "https://ftp.gwdg.de/pub/linux/misc/packman/suse/openSUSE_Leap_16.0", priority: -10, tier: third-party }
+        - { key: leap-16.0-nvidia, project: "download.nvidia.com", name: leap-16.0, url: "https://download.nvidia.com/opensuse/leap/16.0", priority: -10, tier: third-party }
+        - { key: leap-16.0-tailscale, project: "pkgs.tailscale.com", name: leap-16.0-x86_64, url: "https://pkgs.tailscale.com/stable/opensuse/leap/16.0/x86_64", priority: -10, tier: third-party }
     - key: leap-15.6
       name: openSUSE Leap 15.6
       url: https://get.opensuse.org/leap/15.6/
@@ -169,6 +183,8 @@ shared:
         - { key: leap-15.6-backports, project: "openSUSE:Backports:SLE-15-SP6:Update", name: backports, path: update/leap/15.6/backports }
         - { key: leap-15.6-sle, project: "SUSE:SLE-15-SP6:Update", name: sle, path: update/leap/15.6/sle }
         - { key: leap-15.6-packman, project: "Packman", name: openSUSE_Leap_15.6, url: "https://ftp.gwdg.de/pub/linux/misc/packman/suse/openSUSE_Leap_15.6", priority: -10, tier: third-party }
+        - { key: leap-15.6-nvidia, project: "download.nvidia.com", name: leap-15.6, url: "https://download.nvidia.com/opensuse/leap/15.6", priority: -10, tier: third-party }
+        - { key: leap-15.6-tailscale, project: "pkgs.tailscale.com", name: leap-15.6-x86_64, url: "https://pkgs.tailscale.com/stable/opensuse/leap/15.6/x86_64", priority: -10, tier: third-party }
     # SUSE Linux Enterprise. Only the BCI (Base Container Images) repositories
     # are public. The full SLES repositories need a SUSE Customer Center subscription.
     # The project and name fields are labels, not OBS names: these repositories come from SUSE's internal build service.
@@ -205,3 +221,10 @@ shared:
         - { key: github-cli, project: "cli.github.com", name: rpm, url: "https://cli.github.com/packages/rpm", priority: -10, tier: third-party }
         - { key: google-chrome, project: "dl.google.com", name: chrome-stable-x86_64, url: "https://dl.google.com/linux/chrome/rpm/stable/x86_64", priority: -10, tier: third-party }
         - { key: google-cloud-sdk, project: "packages.cloud.google.com", name: cloud-sdk-el10-x86_64, url: "https://packages.cloud.google.com/yum/repos/cloud-sdk-el10-x86_64", priority: -10, tier: third-party }
+        - { key: microsoft-edge, project: "packages.microsoft.com", name: edge, url: "https://packages.microsoft.com/yumrepos/edge", priority: -10, tier: third-party }
+        - { key: brave-browser, project: "brave-browser-rpm-release.s3.brave.com", name: x86_64, url: "https://brave-browser-rpm-release.s3.brave.com/x86_64", priority: -10, tier: third-party }
+        - { key: mozilla-firefox, project: "packages.mozilla.org", name: firefox, url: "https://packages.mozilla.org/rpm/firefox", priority: -10, tier: third-party }
+        - { key: vivaldi, project: "repo.vivaldi.com", name: x86_64, url: "https://repo.vivaldi.com/archive/rpm/x86_64", priority: -10, tier: third-party }
+        - { key: opera, project: "rpm.opera.com", name: rpm, url: "https://rpm.opera.com/rpm", priority: -10, tier: third-party }
+        - { key: 1password, project: "downloads.1password.com", name: stable-x86_64, url: "https://downloads.1password.com/linux/rpm/stable/x86_64", priority: -10, tier: third-party }
+        - { key: sublime-text, project: "download.sublimetext.com", name: stable-x86_64, url: "https://download.sublimetext.com/rpm/stable/x86_64", priority: -10, tier: third-party }

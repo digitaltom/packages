@@ -21,7 +21,7 @@ RSpec.describe "db/seeds.rb" do
     expect(tumbleweed.distribution).to have_attributes(name: "openSUSE Tumbleweed", url: "https://get.opensuse.org/tumbleweed/")
     expect(Distribution.find_by(key: "any").url).to be_nil
     expect(tumbleweed.distribution.repositories).to include(tumbleweed)
-    expect(Distribution.ordered.pluck(:key)).to eq(%w[tumbleweed leap-16.0 leap-15.6 sle-16.1 sle-16.0 sle-15-sp7 any])
+    expect(Distribution.ordered.pluck(:key)).to eq(%w[tumbleweed leap-16.1 leap-16.0 leap-15.6 sle-16.1 sle-16.0 sle-15-sp7 any])
     expect(Repository.find_by(key: "tumbleweed-devel-languages-python")).to have_attributes(distro: "tumbleweed", tier: "devel", priority: -10,
       base_url: "https://downloadcontent.opensuse.org/repositories/devel:/languages:/python/openSUSE_Tumbleweed",
       public_url: "https://download.opensuse.org/repositories/devel:/languages:/python/openSUSE_Tumbleweed")

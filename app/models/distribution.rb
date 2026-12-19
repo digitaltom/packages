@@ -4,6 +4,9 @@ class Distribution
   include Mongoid::Document
   include Mongoid::Timestamps
 
+  # The key of "any openSUSE": the third-party repositories that serve every distribution. It is no distribution itself.
+  ANY = "any".freeze
+
   field :key, type: String
   field :name, type: String
   # The web page of the distribution, from config/repositories.yml.
@@ -24,6 +27,8 @@ class Distribution
   scope :ordered, -> { order_by(position: 1) }
 
   def to_param = key
+
+  def shared? = key == ANY
 
   # The last day of support, or nil for a rolling distribution such as Tumbleweed.
   def supported_until = end_of_life || detected_end_of_life

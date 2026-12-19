@@ -1,19 +1,19 @@
 = turbo_frame_tag "repositories", target: "_top" do
   - if @repositories.empty?
     %p.muted No repositories yet. Run bin/rails db:seed to add the repositories from config/repositories.yml.
-  - else
+  - elsif params[:distro].blank?
     - @groups.each do |distribution, repositories|
-      - if params[:distro].blank?
-        %section.repo-group
-          %h3
-            = icon_link :distribution, distribution.name, distribution
-            = support_tag(distribution)
-          = render "list", repositories:
-      - else
-        -# The distribution page shows one distribution: its official repositories first, then the others.
-        - official, others = repositories.partition { it.tier == "official" }
-        - { "Official repositories" => official, "Other repositories" => others }.each do |title, list|
-          - next if list.empty?
-          %section.repo-group
-            %h3= title
-            = render "list", repositories: list
+      %section.repo-group
+        %h3
+          = icon_link :distribution, distribution.name, distribution
+          = support_tag(distribution)
+        = render "list", repositories:
+  - else
+    -# The distribution page shows one distribution and the "any" repositories:
+    -# the official repositories first, then the others.
+    - official, others = @repositories.partition { it.tier == "official" }
+    - { "Official repositories" => official, "Other repositories" => others }.each do |title, list|
+      - next if list.empty?
+      %section.repo-group
+        %h3= title
+        = render "list", repositories: list
