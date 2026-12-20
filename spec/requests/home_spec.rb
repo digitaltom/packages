@@ -384,7 +384,7 @@ RSpec.describe "Home page" do
 
     expect(response.body).to include("<summary>Package Changelog</summary>", %(<time datetime="2026-03-04">2026-03-04</time>), "- Update to 9.2 &lt;b&gt;",
       %(<a target="_blank" rel="nofollow noopener" href="https://bugzilla.suse.com/show_bug.cgi?id=1200001">bsc#1200001</a>),
-      %(href="https://bugzilla.suse.com/show_bug.cgi?id=7">boo#7</a>),
+      %(href="https://bugzilla.opensuse.org/show_bug.cgi?id=7">boo#7</a>),
       %(href="https://www.suse.com/security/cve/CVE-2026-1234/">cve-2026-1234</a>),
       %(href="https://github.com/vim/vim/issues/42">gh#vim/vim#42</a>),
       %(href="https://example.org/a?b=1&amp;c=2">https://example.org/a?b=1&amp;c=2</a>.))

@@ -91,9 +91,10 @@ module ApplicationHelper
   end
 
   # Web addresses and bug, CVE and GitHub references in changelog text, such
-  # as https://example.org, bsc#1234567, CVE-2026-1234 or gh#owner/repo#12.
+  # as https://example.org, bsc#1234567, boo#1234567, CVE-2026-1234 or
+  # gh#owner/repo#12.
   # A web address does not end with a punctuation mark.
-  REFERENCE = %r{\b(?:(https?://[^\s<>"']*[^\s<>"'.,;:!?)\]])|(?:bsc|bnc|boo)#(\d+)|(CVE-\d{4}-\d+)|gh#([\w.-]+/[\w.-]+)#(\d+))}i
+  REFERENCE = %r{\b(?:(https?://[^\s<>"']*[^\s<>"'.,;:!?)\]])|(?:bsc|bnc)#(\d+)|boo#(\d+)|(CVE-\d{4}-\d+)|gh#([\w.-]+/[\w.-]+)#(\d+))}i
 
   # The text, escaped, with each reference as a link that opens in a new tab.
   def link_references(text)
@@ -102,8 +103,9 @@ module ApplicationHelper
     position = 0
     text.scan(REFERENCE) do
       match = $~
-      reference, url, bug, cve, repo, issue = match.to_a
+      reference, url, bug, boo, cve, repo, issue = match.to_a
       url ||= if bug then "https://bugzilla.suse.com/show_bug.cgi?id=#{bug}"
+      elsif boo then "https://bugzilla.opensuse.org/show_bug.cgi?id=#{boo}"
       elsif cve then "https://www.suse.com/security/cve/#{cve.upcase}/"
       else "https://github.com/#{repo}/issues/#{issue}"
       end
