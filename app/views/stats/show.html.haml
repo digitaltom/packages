@@ -21,6 +21,15 @@
     %dd= number_to_human_size(@database_size)
     %dt Last sync
     %dd= @synced_at ? time_tag(@synced_at) : "never"
+  - if @cron_jobs.any?
+    -# A job queues the imports at the time it runs. The imports then run one after the other.
+    %h2 Scheduled jobs
+    %dl.facts
+      - @cron_jobs.each do |job|
+        %dt= job.name.humanize
+        %dd
+          = safe_join([ "last ", job.last_enqueue_time ? time_tag(job.last_enqueue_time) : "never",
+            " · next ", time_tag(Fugit.parse_cron(job.cron).next_time.to_t) ])
   %h2 Repositories
   = turbo_frame_tag "repositories", src: repositories_path, loading: :lazy, target: "_top" do
     %p.muted Loading the repositories…

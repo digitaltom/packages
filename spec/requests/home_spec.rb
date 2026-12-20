@@ -409,6 +409,8 @@ end
 
 RSpec.describe "Page footer" do
   it "links the source code on every page" do
+    # The statistics page reads the cron jobs from Redis.
+    allow(Sidekiq::Cron::Job).to receive(:all).and_return([])
     [ root_path, distributions_path, stats_path ].each do |path|
       get path
 

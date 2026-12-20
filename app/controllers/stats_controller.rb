@@ -13,5 +13,7 @@ class StatsController < ApplicationController
     @synced_at = repositories.filter_map(&:imported_at).max
     # Bytes on disk of the data and the indexes, compressed.
     @database_size = Mongoid.default_client.database.command(dbStats: 1).first["totalSize"]
+    # The jobs of config/schedule.yml, as the Sidekiq process stored them in Redis.
+    @cron_jobs = Sidekiq::Cron::Job.all.sort_by(&:name)
   end
 end

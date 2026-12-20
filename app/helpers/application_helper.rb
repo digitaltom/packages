@@ -123,6 +123,7 @@ module ApplicationHelper
   def time_tag(time)
     return "" unless time
 
-    tag.time("#{time_ago_in_words(time)} ago", datetime: time.utc.iso8601, title: time.utc.iso8601)
+    words = time_ago_in_words(time)
+    tag.time(time.future? ? "in #{words}" : "#{words} ago", datetime: time.utc.iso8601, title: time.utc.iso8601)
   end
 end
