@@ -1,10 +1,6 @@
 class RepositoriesController < ApplicationController
   PER_PAGE = 100
-  # How long the status check caches the repomd.xml checksum of a repository.
-  CHECKSUM_TTL = 5.minutes
 
-  # The home page and the distribution page load this table in a lazy Turbo
-  # Frame, because the status check reads the repomd.xml of every repository.
   # With distro, shows only the repositories of that distribution, and the
   # "any" repositories that serve every distribution.
   def index
@@ -12,13 +8,10 @@ class RepositoriesController < ApplicationController
     @repositories = @repositories.where(:distro.in => [ params[:distro], Distribution::ANY ]) if params[:distro].present?
     @repositories = @repositories.to_a
     @groups = Repository.by_distribution(@repositories)
-    @repomds = Repository.published_repomds(@repositories, expires_in: CHECKSUM_TTL)
   end
 
   def show
     @repository = Repository.find_by(key: params[:key])
-    @repomd = Repository.published_repomds([ @repository ], expires_in: CHECKSUM_TTL)[@repository.key]
-    @status = @repository.sync_status(@repomd&.checksum)
     @page = [ params[:page].to_i, 1 ].max
     @filter = params[:q].to_s.strip.first(PackageSearch::MAX_QUERY_LENGTH)
     packages = Package.where("builds.repo" => @repository.key)

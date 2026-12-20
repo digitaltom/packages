@@ -8,7 +8,6 @@ RSpec.describe "Show pages" do
   end
 
   before do
-    allow(Repodata).to receive(:repomd).and_raise(Repodata::Error, "down")
     Package.create!(name: "python3.13-requests", summary: "HTTP library", description: "Requests for humans.",
       license: "Apache-2.0", url: "https://requests.readthedocs.io", builds: [
         { repo: "leap-16.0-oss", distro: "leap-16.0", arch: "noarch", version: "2.32.3", release: "1.2",

@@ -181,8 +181,8 @@ mark { background: color-mix(in srgb, #f2c94c 18%, transparent); color: inherit;
 .status, .badge { display: inline-block; font-size: 0.8rem; font-weight: 600; line-height: 1.6; padding: 0 0.6rem; border-radius: 999px;
   white-space: nowrap; background: color-mix(in srgb, currentColor 12%, transparent); }
 .status.ok { color: var(--accent); }
-.status.needs-sync, .status.syncing, .status.new, .status.end-of-life { color: var(--warn); }
-.status.failed, .status.unknown { color: var(--error); }
+.status.syncing, .status.new, .status.end-of-life { color: var(--warn); }
+.status.failed { color: var(--error); }
 .badge { color: var(--muted); font-weight: normal; vertical-align: middle; }
 .badge.official { color: var(--accent); }
 .badge.devel, .badge.third-party, .badge.important { color: var(--warn); }

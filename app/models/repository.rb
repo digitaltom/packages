@@ -129,19 +129,16 @@ class Repository
     locked_at.present? && locked_at > LOCK_TIMEOUT.ago
   end
 
+  # The status that the last import stored, or syncing during an import.
+  def stored_status = locked? ? "syncing" : status
+
   # The repomd.xml files that the repositories publish now, as
   # { key => Repodata::RepomdFile }, with nil where the file could not be read.
-  # Reads all files at the same time. With expires_in, caches each file.
-  def self.published_repomds(repositories, expires_in: nil)
+  # Reads all files at the same time. Only catalog:status uses it.
+  def self.published_repomds(repositories)
     threads = repositories.map do |repository|
       Thread.new do
-        Rails.application.executor.wrap do
-          read = proc { Repodata.repomd(repository.base_url) rescue nil }
-          # The members are part of the key: a changed struct must not load an old cached copy.
-          key = [ "repomd-file", Repodata::RepomdFile.members, Repodata::DataFile.members, repository.base_url ]
-          repomd = expires_in ? Rails.cache.fetch(key, expires_in:, skip_nil: true, &read) : read.call
-          [ repository.key, repomd ]
-        end
+        Rails.application.executor.wrap { [ repository.key, (Repodata.repomd(repository.base_url) rescue nil) ] }
       end
     end
     ActiveSupport::Dependencies.interlock.permit_concurrent_loads { threads.to_h(&:value) }
@@ -149,7 +146,7 @@ class Repository
 
   # When the repository last published its metadata, as far as we know: the
   # time of the synced metadata, or of newer metadata in repomd, the
-  # Repodata::RepomdFile that it publishes now.
+  # Repodata::RepomdFile that it publishes now. Only catalog:status uses it.
   def latest_published_at(repomd)
     [ published_at, repomd&.published_at ].compact.max
   end
@@ -157,8 +154,7 @@ class Repository
   # Status for catalog:status. remote_checksum is the checksum of the
   # repomd.xml that the repository publishes now, or nil if it is unknown.
   def sync_status(remote_checksum)
-    return "syncing" if locked?
-    return status unless status == "ok"
+    return stored_status unless stored_status == "ok"
     return "unknown" if remote_checksum.nil?
 
     current?(remote_checksum) ? "ok" : "needs sync"

@@ -3,9 +3,8 @@ require "rails_helper"
 RSpec.describe "Home page" do
   before do
     Repository.create!(key: "tumbleweed-oss", distribution: distribution("tumbleweed"), project: "openSUSE:Factory", name: "oss",
-      base_url: "https://example.org/tw", status: "ok", repomd_checksum: "old", package_count: 52_890,
+      base_url: "https://example.org/tw", status: "ok", package_count: 52_890,
       arches: %w[noarch x86_64], imported_at: 1.hour.ago, published_at: 2.hours.ago)
-    allow(Repodata).to receive(:repomd).and_return(Repodata::RepomdFile.new(checksum: "new", published_at: 1.hour.ago, files: {}))
     Package.create!(name: "vim", summary: "Vi IMproved text editor", builds: [
       { repo: "tumbleweed-oss", distro: "tumbleweed", arch: "x86_64", version: "9.1", release: "1.1", build_time: 1.day.ago, tier: "official" },
       { repo: "tumbleweed-oss", distro: "tumbleweed", arch: "aarch64", version: "9.0", release: "1.1", build_time: 2.days.ago, tier: "official" }
@@ -102,7 +101,7 @@ RSpec.describe "Home page" do
     visit distributions_path
 
     within("turbo-frame#repositories") do
-      expect(page).to have_css(".repo-list li", text: /tumbleweed-oss\s+official\s+needs sync\s+52,890 packages · published about 1 hour ago · synced about 1 hour ago/)
+      expect(page).to have_css(".repo-list li", text: /tumbleweed-oss\s+official\s+52,890 packages · published about 2 hours ago · synced about 1 hour ago/)
     end
 
     visit root_path

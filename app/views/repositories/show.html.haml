@@ -19,11 +19,11 @@
     %dt Architectures
     %dd= @repository.arches.join(", ")
     %dt Updated
-    %dd= time_tag(@repository.latest_published_at(@repomd))
+    %dd= time_tag(@repository.published_at)
     %dt Synced
     %dd
       = time_tag(@repository.imported_at)
-      = render "status", status: @status, repository: @repository
+      = render "status", status: @repository.stored_status, repository: @repository
     %dt Signing key
     %dd
       - if (key = @repository.signing_key_details)
