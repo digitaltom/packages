@@ -17,6 +17,8 @@
       = number_with_delimiter(@repository_count)
       - @statuses.each do |status, count|
         %span.status{ class: status.parameterize }= "#{count} #{status}"
+    %dt Database size
+    %dd= number_to_human_size(@database_size)
     %dt Last sync
     %dd= @synced_at ? time_tag(@synced_at) : "never"
   %h2 Repositories

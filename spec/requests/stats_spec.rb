@@ -15,6 +15,7 @@ RSpec.describe "Statistics" do
     expect(response.body).to include("<dd>1</dd>", "<dd>53,890</dd>", "<dd>2</dd>",
       %(<span class="status new">1 new</span>), %(<span class="status ok">1 ok</span>), %(<span class="status syncing">1 syncing</span>),
       "1 hour ago", %(src="/repositories"))
+    expect(response.body).to match(%r{<dt>Database size</dt>\n<dd>[\d.]+ [KMG]B</dd>})
   end
 
   it "says never without a sync" do

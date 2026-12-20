@@ -12,5 +12,7 @@ class StatsController < ApplicationController
     @statuses = repositories.map { it.locked? ? "syncing" : it.status }.tally.sort
     @build_count = repositories.sum { it.package_count.to_i }
     @synced_at = repositories.filter_map(&:imported_at).max
+    # Bytes on disk of the data and the indexes, compressed.
+    @database_size = Mongoid.default_client.database.command(dbStats: 1).first["totalSize"]
   end
 end
