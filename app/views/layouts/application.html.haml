@@ -20,6 +20,8 @@
     %link{ rel: "search", href: opensearch_path, type: "application/opensearchdescription+xml", title: "openSUSE packages" }
     = stylesheet_link_tag :app, "data-turbo-track": "reload"
     = javascript_importmap_tags
+    - if ENV["UMAMI_SCRIPT"].present? && ENV["UMAMI_SITE"].present?
+      = javascript_include_tag ENV["UMAMI_SCRIPT"], data: { website_id: ENV["UMAMI_SITE"], exclude_hash: true, exclude_search: true, do_not_track: true }, defer: true, crossorigin: "anonymous"
   %body
     - unless current_page?(root_path)
       %header.site
