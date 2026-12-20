@@ -224,13 +224,19 @@ module Repodata
       when "location" then @package[:location] = values["href"] if @package
       when "entry" then read_end_of_life(values) if @package
       when "size" then @package.merge!(package_size: values["package"].to_i, installed_size: values["installed"].to_i)
-      # primary.xml lists only some files: those in /etc and in bin directories. It also lists their directories, which the catalog skips.
+      # primary.xml also lists the directories of the files, which the catalog skips.
       when "file" then @text = +"" unless values["type"] == "dir"
       when *TEXT
         @package[:checksum_type] = values["type"] if name == "checksum"
         @text = +"" if @package && !@package.key?(key(name))
       end
     end
+
+    # primary.xml lists the files below every bin directory, such as the
+    # 4,000 files below /usr/lib/trento/lib of trento-web. The catalog keeps
+    # only the files in /etc and in PackageSearch::BIN_DIRS, so that a
+    # package stays below the document size limit of MongoDB (16 MB).
+    def catalog_file?(path) = path.start_with?("/etc/") || PackageSearch::BIN_DIRS.include?(File.dirname(path))
 
     def characters(string)
       @text << string if @text
@@ -239,7 +245,7 @@ module Repodata
 
     def end_element_namespace(name, _prefix = nil, _uri = nil)
       if @text && name == "file"
-        (@package[:files] ||= []) << @text
+        (@package[:files] ||= []) << @text if catalog_file?(@text)
         @text = nil
       elsif @text && TEXT.include?(name)
         value = OPTIONAL.include?(name) ? @text.presence : @text

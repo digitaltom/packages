@@ -19,7 +19,7 @@ RSpec.describe Repodata do
       )
     end
 
-    it "reads the checksum, source RPM, vendor, group, sizes and the listed files, without directories" do
+    it "reads the checksum, source RPM, vendor, group, sizes and the listed files in /etc and the bin directories, without directories" do
       expect(packages(fixture).first).to include(
         checksum: "p1", checksum_type: "sha256", source_rpm: "vim-9.1.1-1.1.src.rpm", vendor: "openSUSE",
         group: "Productivity/Editors/Other", package_size: 1000, installed_size: 3000, files: [ "/usr/bin/vim", "/etc/vimrc.local" ]

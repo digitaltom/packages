@@ -21,6 +21,7 @@
       <rpm:entry name="vim" flags="EQ" epoch="0" ver="9.1.1" rel="1.1"/>
     </rpm:provides>
     <file>/usr/bin/vim</file>
+    <file>/usr/lib/vim/bin/helper</file>
     <file type="dir">/etc/vim</file>
     <file type="ghost">/etc/vimrc.local</file>
   </format>

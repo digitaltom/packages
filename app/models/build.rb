@@ -32,7 +32,7 @@ class Build
   # Bytes of the RPM file, and bytes after the install.
   field :package_size, type: Integer
   field :installed_size, type: Integer
-  # The files that primary.xml lists: only those in /etc and in bin directories.
+  # The files in /etc and in the bin directories that primary.xml lists (see Repodata).
   field :files, type: Array, default: []
 
   def version_release

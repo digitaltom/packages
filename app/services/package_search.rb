@@ -10,7 +10,7 @@ class PackageSearch
   # ponytail: each of the four queries returns at most this many names, so total stops at 4 x CANDIDATES. Move to $search (phase 2) for exact counts.
   CANDIDATES = 500
   # A query without a slash finds the commands of that name in these directories.
-  # ponytail: misses commands in other bin directories, such as /usr/lib/foo/bin. Match the file names alone if users miss them.
+  # ponytail: misses commands in other bin directories, such as /usr/lib/foo/bin, because the import keeps only these (see Repodata). Store and match the file names alone if users miss them.
   BIN_DIRS = %w[/usr/bin /usr/sbin /bin /sbin].freeze
   # A path query that leads only into one of these, such as /usr/b while the user types, matches most packages.
   TOP_DIRS = [ *BIN_DIRS, "/etc", "/usr" ].map { "#{it}/" }.freeze
