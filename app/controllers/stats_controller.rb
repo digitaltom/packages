@@ -5,7 +5,7 @@ class StatsController < ApplicationController
   def show
     @package_count = Package.estimated_count
     @advisory_count = Advisory.estimated_count
-    @distribution_count = Distribution.count
+    @distribution_count = Distribution.where(:key.ne => Distribution::ANY).count
     repositories = Repository.only(:status, :package_count, :imported_at, :locked_at).to_a
     @repository_count = repositories.size
     @statuses = repositories.map(&:stored_status).tally.sort

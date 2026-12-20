@@ -12,6 +12,7 @@ RSpec.describe "Statistics" do
     Repository.create!(key: "leap-update", distribution: distribution("leap-16.0"), project: "openSUSE:Leap:16.0:Update", name: "update",
       base_url: "https://example.org/leap-update")
     Package.create!(name: "vim")
+    distribution(Distribution::ANY)
 
     get stats_path
 
