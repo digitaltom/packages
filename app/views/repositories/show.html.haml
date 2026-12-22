@@ -56,7 +56,7 @@
     %p When zypper asks you to trust the key, make sure that its fingerprint matches the one above.
 
   %h2 Packages
-  = form_with url: repository_path(@repository), method: :get, class: "search", role: "search",
+  = form_with url: repository_path(@repository), method: :get, class: "search", html: { role: "search" },
     data: { turbo_frame: "packages", turbo_action: "advance", controller: "search", action: "input->search#submit" } do |form|
     %label.search-field
       = icon(:search)

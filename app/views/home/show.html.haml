@@ -13,7 +13,7 @@
       = link_to pluralize(@distributions.count { !it.shared? }, "distribution"), distributions_path
       and #{pluralize(Repository.count, "repository")}
 
-  = form_with url: root_path, method: :get, class: "search", role: "search",
+  = form_with url: root_path, method: :get, class: "search", html: { role: "search" },
     data: { turbo_frame: "results", turbo_action: "advance", controller: "search", action: "input->search#submit" } do |form|
     %label.search-field
       = icon(:search)
