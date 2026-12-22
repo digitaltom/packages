@@ -34,9 +34,16 @@ module Repodata
     primary = doc.at_xpath("/repomd/data[@type='primary']") or raise Error, "no primary data in #{base_url}"
     RepomdFile.new(
       checksum: Digest::SHA256.hexdigest(body),
-      published_at: primary.at_xpath("timestamp")&.text&.then { Time.at(it.to_i).utc },
+      published_at: primary.at_xpath("timestamp")&.text&.then { timestamp(it.to_i) },
       files: TYPES.filter_map { |type| doc.at_xpath("/repomd/data[@type='#{type}']")&.then { [ type, data_file(it) ] } }.to_h
     )
+  end
+
+  # A time that the repository tool writes. The format uses seconds, but packages.mozilla.org
+  # writes microseconds. Seconds stay below 10^11 until the year 5138, so a larger value is in a smaller unit.
+  def timestamp(value)
+    value /= 1000 while value >= 10**11
+    Time.at(value).utc
   end
 
   # The armored OpenPGP key that signs repomd.xml, or nil if the repository has none.
@@ -166,7 +173,7 @@ module Repodata
         "severity" => update.at_xpath("severity")&.text.presence,
         "title" => update.at_xpath("title")&.text,
         "description" => update.at_xpath("description")&.text&.strip,
-        "issued_at" => Integer(update.at_xpath("issued/@date")&.value.to_s, exception: false)&.then { Time.at(it).utc },
+        "issued_at" => Integer(update.at_xpath("issued/@date")&.value.to_s, exception: false)&.then { timestamp(it) },
         "references" => update.xpath("references/reference").map { it.to_h.slice("type", "id", "href", "title") },
         "packages" => update.xpath("pkglist/collection/package").filter_map do |package|
           next if skip?(package["name"], package["arch"])

@@ -201,6 +201,13 @@ RSpec.describe Repodata do
         }
       )
     end
+
+    it "reads a timestamp in microseconds, as packages.mozilla.org writes it" do
+      body = file_fixture("repodata/repomd.xml").read.sub("<timestamp>1700000500<", "<timestamp>1700000500123456<")
+      stub_download("https://example.org/repo/repodata/repomd.xml", body)
+
+      expect(described_class.repomd("https://example.org/repo").published_at).to eq(Time.at(1_700_000_500).utc)
+    end
   end
 
   describe ".download" do
