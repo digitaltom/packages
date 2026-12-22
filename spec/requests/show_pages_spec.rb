@@ -59,15 +59,15 @@ RSpec.describe "Show pages" do
     repository.update!(arches: %w[aarch64 noarch x86_64])
     cookies[:arch] = "aarch64"
     get repository_path(repository)
-    expect(response.body).to include(%(href="/packages/python3.13-requests?arch=aarch64&amp;distro=leap-16.0"))
+    expect(response.body).to include(%(href="/python3.13-requests?arch=aarch64&amp;distro=leap-16.0"))
 
     repository.update!(arches: %w[noarch s390x])
     get repository_path(repository)
-    expect(response.body).to include(%(href="/packages/python3.13-requests?arch=s390x&amp;distro=leap-16.0"))
+    expect(response.body).to include(%(href="/python3.13-requests?arch=s390x&amp;distro=leap-16.0"))
 
     repository.update!(arches: %w[noarch])
     get repository_path(repository)
-    expect(response.body).to include(%(href="/packages/python3.13-requests?distro=leap-16.0"))
+    expect(response.body).to include(%(href="/python3.13-requests?distro=leap-16.0"))
   end
 
   it "filters the packages of a repository by a part of the name" do
@@ -75,7 +75,7 @@ RSpec.describe "Show pages" do
 
     get repository_path(repository, q: "Requests")
 
-    expect(response.body).to include(%(<span class="count" id="package-count">1<span class="unit"> package</span></span>), %(href="/packages/python3.13-requests?arch=x86_64&amp;distro=leap-16.0"))
+    expect(response.body).to include(%(<span class="count" id="package-count">1<span class="unit"> package</span></span>), %(href="/python3.13-requests?arch=x86_64&amp;distro=leap-16.0"))
     expect(response.body).not_to include("urllib3")
 
     get repository_path(repository, q: "(")
@@ -107,7 +107,7 @@ RSpec.describe "Show pages" do
     get repository_path(repository)
 
     expect(response.body).to include("openSUSE:Leap:16.0", "failed", "Repodata::Error: GET returned 404", "noarch, x86_64",
-      %(href="/distributions/leap-16.0"), %(href="/packages/python3.13-requests?arch=x86_64&amp;distro=leap-16.0"), %(1<span class="unit"> package</span>))
+      %(href="/distributions/leap-16.0"), %(href="/python3.13-requests?arch=x86_64&amp;distro=leap-16.0"), %(1<span class="unit"> package</span>))
   end
 
   it "shows a package with its metadata and builds" do
@@ -117,6 +117,14 @@ RSpec.describe "Show pages" do
       %(href="/repositories/leap-16.0-oss"), "2.32.3-1.2",
       %(href="https://example.org/leap/noarch/python3.13-requests-2.32.3-1.2.noarch.rpm"))
     expect(response.body).not_to include("/api/v1/packages")
+  end
+
+  it "redirects the old package address to the short one and keeps the query" do
+    get "/packages/python3.13-requests?distro=leap-16.0"
+    expect(response).to redirect_to("/python3.13-requests?distro=leap-16.0")
+
+    get "/packages/python3.13-requests"
+    expect(response).to redirect_to("/python3.13-requests")
   end
 
   it "lists the programs and the configuration files of all builds" do

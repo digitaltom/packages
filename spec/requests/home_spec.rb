@@ -79,7 +79,7 @@ RSpec.describe "Home page" do
 
     get root_path(q: "vim", distro: "tumbleweed", arch: "x86_64")
 
-    expect(response.body).to include(%(href="/packages/vim?arch=x86_64&amp;distro=tumbleweed"))
+    expect(response.body).to include(%(href="/vim?arch=x86_64&amp;distro=tumbleweed"))
     expect(response.body).not_to include("All distributions and architectures")
   end
 
@@ -218,7 +218,7 @@ RSpec.describe "Home page" do
 
     get root_path(q: "vim")
     expect(response.body).to include(">sudo zypper install vim<", %(<span class="badge official">official</span>),
-      %(<p class="details-link"><a data-turbo-frame="_top" href="/packages/vim?arch=x86_64&amp;distro=tumbleweed">All details and versions of this package<svg))
+      %(<p class="details-link"><a data-turbo-frame="_top" href="/vim?arch=x86_64&amp;distro=tumbleweed">All details and versions of this package<svg))
     expect(response.body).not_to include("not officially supported")
 
     get root_path(q: "gdb-next")

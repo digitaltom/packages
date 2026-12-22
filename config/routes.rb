@@ -15,7 +15,9 @@ Rails.application.routes.draw do
   # The landing page loads the text of an advisory, and the entries of a changelog, from these pages.
   resources :advisories, only: :show
   resources :changelogs, only: :show
-  resources :packages, only: :show, param: :name, format: false, constraints: { name: %r{[^/]+} }
+  # The old address of the package page, for links and bookmarks.
+  get "packages/:name", to: redirect { |params, request| [ "/#{params[:name]}", request.query_string.presence ].compact.join("?") },
+    format: false, constraints: { name: %r{[^/]+} }
 
   namespace :api do
     namespace :v1 do
@@ -23,4 +25,8 @@ Rails.application.routes.draw do
         constraints: { name: %r{[^/]+} }, defaults: { format: :json }
     end
   end
+
+  # The package page at the top level. It comes last, so that the paths above win:
+  # a package with the name of one of them, such as stats, has no page.
+  get ":name" => "packages#show", as: :package, format: false, constraints: { name: %r{[^/]+} }
 end
