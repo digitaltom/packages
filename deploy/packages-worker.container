@@ -4,7 +4,7 @@ Description=Packages background worker
 
 [Container]
 # The image from the image job in .github/workflows/ci.yml. Each start pulls a newer image if there is one.
-Image=ghcr.io/digitaltom/packages:latest
+Image=ghcr.io/opensuse/packages:latest
 Pull=newer
 # If podman-auto-update.timer is enabled, it deploys each new image.
 AutoUpdate=registry

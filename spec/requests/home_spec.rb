@@ -423,7 +423,7 @@ RSpec.describe "Page footer" do
     [ root_path, distributions_path, stats_path ].each do |path|
       get path
 
-      expect(response.body).to include(%(<footer>\n<a href="https://github.com/digitaltom/packages">Source code on GitHub</a>))
+      expect(response.body).to include(%(<footer>\n<a href="https://github.com/openSUSE/packages">Source code on GitHub</a>))
     end
   end
 end

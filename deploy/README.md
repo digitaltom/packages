@@ -20,7 +20,7 @@ The web container starts Thruster on port 80. Thruster compresses and caches HTT
 
 The files `packages-web.container` and `packages-worker.container` are Quadlet files. Quadlet is the part of Podman that makes systemd services from these files. The services start the same two containers as steps 2 and 3 above, and systemd starts them again after a crash or a reboot.
 
-The services run the image `ghcr.io/digitaltom/packages:latest`. The `image` job in `.github/workflows/ci.yml` builds this image and pushes it to the GitHub Container Registry after each push to `main`. If the specs and the other CI jobs pass, the job runs. The tag `sha-<commit>` marks the image of each commit.
+The services run the image `ghcr.io/opensuse/packages:latest`. The `image` job in `.github/workflows/ci.yml` builds this image and pushes it to the GitHub Container Registry after each push to `main`. If the specs and the other CI jobs pass, the job runs. The tag `sha-<commit>` marks the image of each commit.
 
 Do these steps as root on the server.
 
