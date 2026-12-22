@@ -21,6 +21,10 @@
         autofocus: true, autocomplete: "off", "aria-label": "Search packages", data: { search_target: "query" }
       %span.count#result-count= result_count(@result&.total)
       %button.clear{ type: "button", title: "Clear search", "aria-label": "Clear search", data: { action: "search#clear" } }= icon(:clear)
+    -# A select fires the input event too, so a change searches again.
+    = form.select :distro, @search_distros.map { [ it.name, it.key ] }, { include_blank: "All distributions", selected: @distro },
+      "aria-label": "Distribution"
+    = form.select :arch, HomeController::ARCHES, { selected: @arch }, "aria-label": "Architecture"
 
   = turbo_frame_tag "results" do
     = render "results" if @result

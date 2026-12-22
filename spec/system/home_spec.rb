@@ -114,7 +114,8 @@ RSpec.describe "Home page" do
     end
     expect(page).to have_current_path(/[?&]q=vim/)
     expect(page).to have_css(".search-field .count", text: "1 package")
-    expect(page).to have_select("arch", selected: "x86_64", disabled_options: %w[ppc64le s390x])
+    expect(page).to have_select("distro", selected: "All distributions")
+    expect(page).to have_select("arch", selected: "x86_64")
     select "aarch64", from: "arch"
     expect(page).to have_css(".detail .facts", text: /Version\s+9.0-1.1/)
     select "x86_64", from: "arch"

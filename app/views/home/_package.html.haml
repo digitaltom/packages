@@ -3,20 +3,19 @@
   - repositories = @package.repositories
   - build = preferred_build(@builds)
   %section.detail{ "aria-label": "Package" }
-    %h2= link_to mark_words(@package.name, @words), package_path(@package, distro: @distro, arch: @arch), data: { turbo_frame: "_top" }
+    %h2= link_to mark_words(@package.name, @words), package_path(@package, distro: @install_distro, arch: @arch), data: { turbo_frame: "_top" }
     %p.muted= mark_words(@package.summary, @words)
-    -# A change of the selection reloads only this frame.
     - if @builds.any?
-      = form_with url: root_path, method: :get, class: "search install-on",
-        data: { controller: "search", action: "change->search#submit" } do |form|
-        = hidden_field_tag :q, @query, id: nil
-        = hidden_field_tag :page, params[:page], id: nil if params[:page]
-        = hidden_field_tag :pkg, @package.name, id: nil
-        %h3 Install on
-        = form.select :distro, @distro_choices.map { [ it.name, it.key ] },
-          { selected: @distro, disabled: @distro_choices.map(&:key) - @build_distros }, "aria-label": "Distribution"
-        = form.select :arch, HomeController::ARCHES,
-          { selected: @arch, disabled: HomeController::ARCHES - @build_arches }, "aria-label": "Architecture"
+      -# Only a search of all distributions leaves the choice to the pane. A change reloads only this frame.
+      - unless @distro
+        = form_with url: root_path, method: :get, class: "search install-on",
+          data: { controller: "search", action: "change->search#submit" } do |form|
+          = hidden_field_tag :q, @query, id: nil
+          = hidden_field_tag :page, params[:page], id: nil if params[:page]
+          = hidden_field_tag :pkg, @package.name, id: nil
+          %h3 Install on
+          = form.select :install, @distro_choices.map { [ it.name, it.key ] },
+            { selected: @install_distro, disabled: @distro_choices.map(&:key) - @build_distros }, "aria-label": "Distribution"
       - changelog = build.changelog
       = render "shared/install", name: @package.name, build:, builds: @builds, downloads: [ build ], repositories:,
         changelog: (changelog if changelog&.entries.present?), version: true
@@ -24,4 +23,4 @@
       %p.muted No build for a listed distribution and architecture.
     -# The package page with the description, the files and every version, filtered as the pane is.
     %p.details-link= link_to safe_join([ "All details and versions of this package", icon(:forward) ]),
-      package_path(@package, distro: @distro, arch: @arch), data: { turbo_frame: "_top" }
+      package_path(@package, distro: @install_distro, arch: @arch), data: { turbo_frame: "_top" }

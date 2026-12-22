@@ -10,7 +10,7 @@ RSpec.describe "Home page" do
   end
 
   it "shows 50 results on a page" do
-    51.times { Package.create!(name: format("vim-plugin-%02d", it)) }
+    51.times { Package.create!(name: format("vim-plugin-%02d", it), builds: [ { repo: "tw", distro: "tumbleweed", arch: "noarch" } ]) }
 
     get root_path(q: "vim")
 
@@ -18,7 +18,7 @@ RSpec.describe "Home page" do
     expect(response.body).to include("Page 1 of 2")
   end
 
-  it "offers no choice of all distributions or architectures, and selects the first distribution and x86_64" do
+  it "searches all distributions on x86_64 by default, and lets the detail pane choose the distribution" do
     Distribution.create!(key: "tumbleweed", name: "openSUSE Tumbleweed", position: 0)
     Distribution.create!(key: "leap-16.0", name: "openSUSE Leap 16.0", position: 1)
     Distribution.create!(key: "any", name: "any openSUSE", position: 2)
@@ -29,9 +29,10 @@ RSpec.describe "Home page" do
     get root_path(q: "vim", distro: "", arch: "")
 
     expect(response.body).to match(%r{<span class="wide">Search across</span>\s*<a href="/distributions">2 distributions</a>\s*and 1 repository})
-    expect(response.body).to match(%r{<h3>Install on</h3>\s*<select})
+    expect(response.body).to match(%r{<select aria-label="Distribution" name="distro" id="distro"><option value="">All distributions</option>})
+    expect(response.body).to match(%r{<h3>Install on</h3>\s*<select aria-label="Distribution" name="install"})
     expect(response.body.scan(/<option[^>]*value="([^"]+)">\1</).flatten).to eq(%w[aarch64 ppc64le s390x x86_64])
-    expect(response.body).not_to include("All distributions", "All architectures")
+    expect(response.body).not_to include("All architectures")
     expect(response.body).to include('<option selected="selected" value="tumbleweed">', '<option selected="selected" value="x86_64">')
     expect(response.body).to include('<option disabled="disabled" value="leap-16.0">')
     expect(response.body).not_to include("any openSUSE")
@@ -130,26 +131,34 @@ RSpec.describe "Home page" do
     expect(response.body).not_to include("2.3-1", "addrepo")
   end
 
-  it "searches all distributions, and offers only the distributions and architectures with builds" do
+  it "filters the search by the distribution and architecture of the search form" do
     distribution("tumbleweed")
     distribution("leap-16.0")
     Package.create!(name: "vim", builds: [ { repo: "leap", distro: "leap-16.0", arch: "x86_64" },
       { repo: "tw", distro: "tumbleweed", arch: "aarch64" } ])
 
     get root_path(q: "vim", distro: "leap-16.0", arch: "aarch64")
-    expect(response.body).to match(%r{<span class="count" id="result-count">1<span class="unit"> package</span></span>})
-      .and include('<option selected="selected" value="leap-16.0">', '<option selected="selected" value="x86_64">',
-        '<option disabled="disabled" value="aarch64">')
+    expect(response.body).to include("No packages match")
+    expect(cookies[:distro]).to eq("leap-16.0")
     expect(cookies[:arch]).to eq("aarch64")
 
-    get root_path(q: "vim", page: "1", pkg: "vim", distro: "tumbleweed"), headers: { "Turbo-Frame" => "package" }
+    get root_path(q: "vim", distro: "tumbleweed")
+    expect(response.body).to match(%r{<span class="count" id="result-count">1<span class="unit"> package</span></span>})
+      .and include('<option selected="selected" value="tumbleweed">', '<option selected="selected" value="aarch64">')
+    expect(response.body).not_to include("Install on")
+
+    get root_path(q: "vim", distro: "", arch: "x86_64")
+    expect(response.body).to include("Install on", '<option selected="selected" value="leap-16.0">', '<option disabled="disabled" value="tumbleweed">')
+
+    get root_path(q: "vim", page: "1", pkg: "vim", install: "tumbleweed", arch: "aarch64"), headers: { "Turbo-Frame" => "package" }
     expect(response.body).to start_with(%(<turbo-frame id="package">))
-      .and include('<option selected="selected" value="aarch64">', '<option disabled="disabled" value="x86_64">')
+      .and include('<option selected="selected" value="tumbleweed">', '<option disabled="disabled" value="leap-16.0">')
+    expect(cookies[:install]).to eq("tumbleweed")
   end
 
   it "says when a package has no build for a listed distribution and architecture" do
     distribution("tumbleweed")
-    Package.create!(name: "vim", builds: [ { repo: "tw", distro: "tumbleweed", arch: "i586" } ])
+    Package.create!(name: "vim", builds: [ { repo: "leap", distro: "leap-15.6", arch: "x86_64" } ])
 
     get root_path(q: "vim")
 

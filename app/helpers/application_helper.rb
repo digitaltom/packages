@@ -8,7 +8,7 @@ module ApplicationHelper
   # search field on mobile, the stylesheet hides the word.
   def result_count(total) = (safe_join([ number_with_delimiter(total), tag.span(" #{"package".pluralize(total)}", class: "unit") ]) if total)
 
-  # The search for a package of an update, with the detail pane on the distribution
+  # The search for a package of an update, filtered by the distribution
   # and architecture of the update. noarch is no choice there.
   def update_search_path(name, distro, arch) = root_path({ q: name, pkg: name, distro:, arch: arch.presence_in(HomeController::ARCHES) }.compact)
 

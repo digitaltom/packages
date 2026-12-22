@@ -1,5 +1,5 @@
 class HomeController < ApplicationController
-  # The architectures that the detail pane offers. Other RPM architectures, such as
+  # The architectures that the search form offers. Other RPM architectures, such as
   # i586 in the Tumbleweed repository, are extra builds and noarch matches all.
   ARCHES = %w[aarch64 ppc64le s390x x86_64].freeze
   # How many results a page of the search shows. The API keeps the default of PackageSearch.
@@ -11,10 +11,11 @@ class HomeController < ApplicationController
 
   def show
     @distributions = Distribution.ordered.to_a
-    # The search covers all distributions and architectures. The install command
-    # in the detail pane has one of each: the selection, else the remembered one, else a default.
-    distro = remembered(:distro)
-    @distro = (@distributions.find { it.key == distro } || @distributions.first)&.key
+    # The search form filters by a distribution, or nil for all distributions, and
+    # by an architecture: the selection, else the remembered one, else a default.
+    # "any openSUSE" is no distribution, so only the detail pane offers it.
+    @search_distros = @distributions.reject(&:shared?)
+    @distro = remembered(:distro).presence_in(@search_distros.map(&:key))
     @arch = preferred_arch(ARCHES, remembered(:arch))
     remember_search if params.key?(:q)
     @query = PackageSearch.clean(params[:q])
@@ -31,7 +32,8 @@ class HomeController < ApplicationController
     end
 
     # The result list needs no builds. Only the selected package loads them.
-    @result = PackageSearch.new(@query, page: params[:page], per_page: RESULTS_PER_PAGE, fields: %i[name name_key summary]).call
+    @result = PackageSearch.new(@query, distro: @distro, arch: @arch, page: params[:page], per_page: RESULTS_PER_PAGE,
+      fields: %i[name name_key summary]).call
     # The detail pane shows the selected package, else the first result.
     names = @result.packages.map(&:name)
     return if names.empty?
@@ -87,18 +89,17 @@ class HomeController < ApplicationController
     @entries = (@updates + @version_updates).sort_by { -(it.try(:issued_at) || it.version_changed_at).to_i }
   end
 
-  # The detail pane offers all distributions and architectures, and disables
-  # those without a build of the package. It offers "any openSUSE" only if the
-  # package has a build there. If the package has no build for the selection,
-  # the first option with a build takes its place.
+  # The builds of the package for the distribution and architecture of the search.
+  # For all distributions, the detail pane offers each distribution, and disables
+  # those without a build for the architecture. It offers "any openSUSE" only if
+  # the package has a build there. It installs on the remembered distribution,
+  # else on the first one with a build.
   def choose_builds
-    builds = @package.builds
-    @build_distros = @distributions.map(&:key) & @package.distros
+    builds = @package.builds.select { it.matches?(nil, @arch) }
+    @build_distros = @distributions.map(&:key) & builds.map(&:distro)
     @distro_choices = @distributions.reject { it.shared? && @build_distros.exclude?(it.key) }
-    @distro = @distro.presence_in(@build_distros) || @build_distros.first
-    @build_arches = @distro ? ARCHES.select { |arch| builds.any? { it.matches?(@distro, arch) } } : []
-    @arch = [ @arch, "x86_64" ].find { @build_arches.include?(it) } || @build_arches.first
-    @builds = @arch ? builds.select { it.matches?(@distro, @arch) } : []
+    @install_distro = @distro || remembered(:install).presence_in(@build_distros) || @build_distros.first
+    @builds = builds.select { it.distro == @install_distro }
   end
 
   # The header link on the other pages leads back to this search. The session
