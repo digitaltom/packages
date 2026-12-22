@@ -373,7 +373,8 @@ module Repodata
     uri = URI(url)
     Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https", open_timeout: 15, read_timeout: 120) do |http|
       http.request_get(uri.request_uri) do |response|
-        raise NotFound, "GET #{url} returned 404" if response.is_a?(Net::HTTPNotFound)
+        # Servers on S3, such as repo.plex.tv, answer 403 for a missing file.
+        raise NotFound, "GET #{url} returned #{response.code}" if response.is_a?(Net::HTTPNotFound) || response.is_a?(Net::HTTPForbidden)
         raise Error, "GET #{url} returned #{response.code}" unless response.is_a?(Net::HTTPSuccess)
         block.call(response)
       end

@@ -36,6 +36,17 @@ RSpec.describe "Show pages" do
     expect(response.body).to include("end of life #{(Date.current - 1.day).iso8601}")
   end
 
+  it "shows a rolling release instead of the end of support, even with a detected date" do
+    distribution("tumbleweed").set(rolling: true, detected_end_of_life: Date.current + 1.year)
+    get distribution_path("tumbleweed")
+    expect(response.body).to include("<dt>Support</dt>", "rolling release")
+    expect(response.body).not_to include("supported until")
+
+    Package.find_by(name_key: "python3.13-requests").builds.create!(repo: "tw-oss", distro: "tumbleweed", arch: "x86_64")
+    get package_path("python3.13-requests", distro: "tumbleweed")
+    expect(response.body).to include(%(<span class="muted">rolling release</span>))
+  end
+
   it "shows only the repositories of a distribution in the table, linked to their pages" do
     Repository.create!(key: "tw-oss", distribution: distribution("tumbleweed"), project: "openSUSE:Factory", name: "oss",
       base_url: "https://example.org/tw")
@@ -114,7 +125,7 @@ RSpec.describe "Show pages" do
     get package_path("Python3.13-Requests")
 
     expect(response.body).to include("Requests for humans.", "Apache-2.0", %(href="https://requests.readthedocs.io"),
-      %(href="/repositories/leap-16.0-oss"), "2.32.3-1.2",
+      %(href="/repositories/leap-16.0-oss"), %(class="external" title="https://example.org/leap"), "2.32.3-1.2",
       %(href="https://example.org/leap/noarch/python3.13-requests-2.32.3-1.2.noarch.rpm"))
     expect(response.body).not_to include("/api/v1/packages")
   end

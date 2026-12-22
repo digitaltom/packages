@@ -109,7 +109,7 @@ RSpec.describe "Home page" do
 
     within("turbo-frame#results") do
       expect(page).to have_css(".detail h2", text: "vim")
-      expect(page).to have_css(".detail .facts", text: /Version\s+9.1-1.1 · 1 day ago\s+Repository\s+tumbleweed-oss official/)
+      expect(page).to have_css(".detail .facts", text: /Version\s+9.1-1.1 · 1 day ago\s+Repository\s+tumbleweed-oss\s+official/)
       expect(page).to have_no_text("nano")
     end
     expect(page).to have_current_path(/[?&]q=vim/)

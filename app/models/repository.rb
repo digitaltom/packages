@@ -78,7 +78,7 @@ class Repository
     Distribution.where(:key.nin => config[:distributions].pluck(:key)).delete_all
     distributions.each_with_index.flat_map do |(attrs, repos), position|
       distribution = Distribution.find_or_initialize_by(key: attrs[:key])
-      distribution.update!(name: attrs[:name], url: attrs[:url], position:, end_of_life: attrs[:end_of_life])
+      distribution.update!(name: attrs[:name], url: attrs[:url], position:, end_of_life: attrs[:end_of_life], rolling: attrs[:rolling].present?)
       repos.map do |repo|
         repository = find_or_initialize_by(key: repo[:key])
         repository.update!(

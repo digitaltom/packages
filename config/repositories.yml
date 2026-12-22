@@ -9,6 +9,8 @@
 # end_of_life Last day of support, in quotes: "2027-11-30". Without it, the catalog takes
 #             the date that the release package of the distribution declares.
 #             Set it when that date is wrong.
+# rolling     true for a rolling release, such as Tumbleweed. The pages show
+#             "rolling release" instead of the end of support.
 # devel_repositories  The OBS repository names that build a devel project for
 #             this distribution, in order of preference. The seed takes the first
 #             one that the project publishes. Without it, the distribution has no
@@ -140,6 +142,7 @@ shared:
     - key: tumbleweed
       name: openSUSE Tumbleweed
       url: https://get.opensuse.org/tumbleweed/
+      rolling: true
       devel_repositories: [openSUSE_Tumbleweed, openSUSE_Factory, Factory]
       repositories:
         - { key: tumbleweed-oss, project: "openSUSE:Factory", name: oss, path: tumbleweed/repo/oss, priority: 10 }
@@ -151,11 +154,13 @@ shared:
         - { key: tumbleweed-packman, project: "Packman", name: openSUSE_Tumbleweed, url: "https://ftp.gwdg.de/pub/linux/misc/packman/suse/openSUSE_Tumbleweed", priority: -10, tier: third-party }
         - { key: tumbleweed-nvidia, project: "download.nvidia.com", name: tumbleweed, url: "https://download.nvidia.com/opensuse/tumbleweed", priority: -10, tier: third-party }
         - { key: tumbleweed-tailscale, project: "pkgs.tailscale.com", name: tumbleweed-x86_64, url: "https://pkgs.tailscale.com/stable/opensuse/tumbleweed/x86_64", priority: -10, tier: third-party }
+        - { key: tumbleweed-openh264, project: "codecs.opensuse.org", name: openSUSE_Tumbleweed, url: "https://codecs.opensuse.org/openh264/openSUSE_Tumbleweed" }
     # A Tumbleweed snapshot that changes once a month, with updates in between.
     # openSUSE:Slowroll:Build builds the updates and releases them into openSUSE:Slowroll.
     - key: slowroll
       name: openSUSE Slowroll
       url: https://en.opensuse.org/openSUSE:Slowroll
+      rolling: true
       devel_repositories: [openSUSE_Slowroll]
       repositories:
         - { key: slowroll-oss, project: "openSUSE:Slowroll", name: oss, path: slowroll/repo/oss, priority: 8 }
@@ -172,6 +177,7 @@ shared:
         - { key: leap-16.1-packman, project: "Packman", name: openSUSE_Leap_16.1, url: "https://ftp.gwdg.de/pub/linux/misc/packman/suse/openSUSE_Leap_16.1", priority: -10, tier: third-party }
         - { key: leap-16.1-nvidia, project: "download.nvidia.com", name: leap-16.1, url: "https://download.nvidia.com/opensuse/leap/16.1", priority: -10, tier: third-party }
         - { key: leap-16.1-tailscale, project: "pkgs.tailscale.com", name: leap-16.1-x86_64, url: "https://pkgs.tailscale.com/stable/opensuse/leap/16.1/x86_64", priority: -10, tier: third-party }
+        - { key: leap-16.1-openh264, project: "codecs.opensuse.org", name: leap-16.1, url: "https://codecs.opensuse.org/openh264/openSUSE_Leap_16" }
     - key: leap-16.0
       name: openSUSE Leap 16.0
       url: https://get.opensuse.org/leap/16.0/
@@ -183,6 +189,7 @@ shared:
         - { key: leap-16.0-packman, project: "Packman", name: openSUSE_Leap_16.0, url: "https://ftp.gwdg.de/pub/linux/misc/packman/suse/openSUSE_Leap_16.0", priority: -10, tier: third-party }
         - { key: leap-16.0-nvidia, project: "download.nvidia.com", name: leap-16.0, url: "https://download.nvidia.com/opensuse/leap/16.0", priority: -10, tier: third-party }
         - { key: leap-16.0-tailscale, project: "pkgs.tailscale.com", name: leap-16.0-x86_64, url: "https://pkgs.tailscale.com/stable/opensuse/leap/16.0/x86_64", priority: -10, tier: third-party }
+        - { key: leap-16.0-openh264, project: "codecs.opensuse.org", name: leap-16.0, url: "https://codecs.opensuse.org/openh264/openSUSE_Leap_16" }
     # Third-party repositories that build one package set for every openSUSE
     # distribution. The project and name fields are labels: the server and the repository.
     - key: any
@@ -199,3 +206,15 @@ shared:
         - { key: opera, project: "rpm.opera.com", name: rpm, url: "https://rpm.opera.com/rpm", priority: -10, tier: third-party }
         - { key: 1password, project: "downloads.1password.com", name: stable-x86_64, url: "https://downloads.1password.com/linux/rpm/stable/x86_64", priority: -10, tier: third-party }
         - { key: sublime-text, project: "download.sublimetext.com", name: stable-x86_64, url: "https://download.sublimetext.com/rpm/stable/x86_64", priority: -10, tier: third-party }
+        - { key: hashicorp, project: "rpm.releases.hashicorp.com", name: stable-x86_64, url: "https://rpm.releases.hashicorp.com/AmazonLinux/latest/x86_64/stable", priority: -10, tier: third-party }
+        - { key: vscodium, project: "paulcarroty.gitlab.io", name: rpms, url: "https://paulcarroty.gitlab.io/vscodium-deb-rpm-repo/rpms", priority: -10, tier: third-party }
+        - { key: librewolf, project: "rpm.librewolf.net", name: rpm, url: "https://rpm.librewolf.net", priority: -10, tier: third-party }
+        - { key: mullvad, project: "repository.mullvad.net", name: stable-x86_64, url: "https://repository.mullvad.net/rpm/stable/x86_64", priority: -10, tier: third-party }
+        - { key: anydesk, project: "rpm.anydesk.com", name: opensuse-x86_64, url: "https://rpm.anydesk.com/opensuse/x86_64", priority: -10, tier: third-party }
+        - { key: teamviewer, project: "linux.teamviewer.com", name: stable-x86_64, url: "https://linux.teamviewer.com/yum/stable/main/binary-x86_64", priority: -10, tier: third-party }
+        - { key: teams-for-linux, project: "repo.teamsforlinux.de", name: rpm, url: "https://repo.teamsforlinux.de/rpm", priority: -10, tier: third-party }
+        - { key: softmaker, project: "shop.softmaker.com", name: rpm, url: "https://shop.softmaker.com/repo/rpm", priority: -10, tier: third-party }
+        - { key: plex, project: "repo.plex.tv", name: rpm, url: "https://repo.plex.tv/rpm", priority: -10, tier: third-party }
+        - { key: resilio-sync, project: "linux-packages.resilio.com", name: resilio-sync-x86_64, url: "https://linux-packages.resilio.com/resilio-sync/rpm/x86_64", priority: -10, tier: third-party }
+        - { key: chatgpt, project: "persistent.oaistatic.com", name: codex-app-prod-x86_64, url: "https://persistent.oaistatic.com/codex-app-prod/linux/rpm/x86_64", priority: -10, tier: third-party }
+        - { key: antigravity, project: "us-central1-yum.pkg.dev", name: antigravity-rpm, url: "https://us-central1-yum.pkg.dev/projects/antigravity-auto-updater-dev/antigravity-rpm", priority: -10, tier: third-party }

@@ -43,7 +43,8 @@ module ApplicationHelper
     forward: '<path d="M3 8h10M9 4l4 4-4 4"/>',
     copy: '<rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5v-2A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/>',
     check: '<path d="m3 8.5 3 3 7-7"/>',
-    feed: '<path d="M3 2.5A10.5 10.5 0 0 1 13.5 13M3 7a6 6 0 0 1 6 6"/><circle cx="3.75" cy="12.25" r="1"/>'
+    feed: '<path d="M3 2.5A10.5 10.5 0 0 1 13.5 13M3 7a6 6 0 0 1 6 6"/><circle cx="3.75" cy="12.25" r="1"/>',
+    external: '<path d="M9.5 2.5h4v4M13.5 2.5 7.5 8.5M11.5 9.5v3a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h3"/>'
   }.transform_values { it.html_safe.freeze }.freeze
 
   # A decorative icon. Screen readers skip it.

@@ -11,7 +11,7 @@
       %dd= link_to @distribution.url, @distribution.url
     %dt Packages
     %dd= number_with_delimiter(@package_count)
-    - if @distribution.supported_until
+    - if @distribution.support_label
       %dt Support
       %dd= support_tag(@distribution)
 

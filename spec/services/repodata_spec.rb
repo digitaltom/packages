@@ -160,6 +160,10 @@ RSpec.describe Repodata do
       allow(http).to receive(:request_get).with("/b").and_yield(Net::HTTPServiceUnavailable.new("1.1", "503", "Unavailable"))
       expect { described_class.request("https://example.org/b") { } }
         .to raise_error(Repodata::Error, "GET https://example.org/b returned 503")
+
+      allow(http).to receive(:request_get).with("/c").and_yield(Net::HTTPForbidden.new("1.1", "403", "Forbidden"))
+      expect { described_class.request("https://example.org/c") { } }
+        .to raise_error(Repodata::NotFound, "GET https://example.org/c returned 403")
     end
   end
 

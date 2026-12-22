@@ -118,6 +118,7 @@ mark { background: color-mix(in srgb, #f2c94c 18%, transparent); color: inherit;
 .detail h2 a { text-decoration: none; }
 /* An arrow after the text of the link to the package page. */
 .details-link .icon { margin-left: 0.3em; }
+.external .icon { margin: 0; }
 .details-link { margin: 0.75rem 0 0; }
 .detail .facts { margin: 1.5rem 0; }
 .note { color: var(--warn); font-size: 0.9rem; margin: 0 0 0.5rem; }

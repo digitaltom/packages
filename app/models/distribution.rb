@@ -17,6 +17,8 @@ class Distribution
   field :end_of_life, type: Date
   # The end of support that the release packages in the repositories declare.
   field :detected_end_of_life, type: Date
+  # A rolling release, such as Tumbleweed, from config/repositories.yml. It has no end of support.
+  field :rolling, type: Boolean, default: false
 
   has_many :repositories, foreign_key: :distro, primary_key: :key
 
@@ -30,14 +32,16 @@ class Distribution
 
   def shared? = key == ANY
 
-  # The last day of support, or nil for a rolling distribution such as Tumbleweed.
-  def supported_until = end_of_life || detected_end_of_life
+  # The last day of support, or nil for a rolling release.
+  def supported_until = (end_of_life || detected_end_of_life unless rolling?)
 
   def end_of_life? = supported_until.present? && supported_until < Date.current
 
   # "supported until 2027-11-30", or "end of life 2027-11-30" after that day.
-  # nil for a rolling distribution.
+  # "rolling release" for a rolling release, nil for a distribution without a date.
   def support_label
+    return "rolling release" if rolling?
+
     date = supported_until or return
     "#{end_of_life? ? "end of life" : "supported until"} #{date.iso8601}"
   end

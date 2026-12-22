@@ -14,6 +14,8 @@
   %dt Repository
   %dd
     = link_to build.repo, repository_path(build.repo), data: { turbo_frame: "_top" }
+    - if (url = repositories[build.repo]&.public_url)
+      = link_to icon(:external), url, class: "external", title: url, "aria-label": "The repository at #{url}", target: "_blank", rel: "noopener"
     = tier_badge(build.tier)
   - links = downloads.sort_by(&:arch).filter_map { download_link(it, repositories[it.repo]) }
   - if links.any?
