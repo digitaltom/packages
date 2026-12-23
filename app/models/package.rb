@@ -49,7 +49,11 @@ class Package
   # The newest version updates in these repositories, of all packages or of the
   # package with this name_key, newest first: one Build
   # for each source RPM. It takes the binary package with the name of the
-  # source package where there is one, such as vim and not vim-data.
+  # source package where there is one, such as vim and not vim-data. If a
+  # repository keeps old versions of a package, only the newest counts,
+  # because the import stores version_changed_at in all of them.
+  # ponytail: the newest version is the one built last, because MongoDB cannot compare in the order of rpm.
+  # Store version_changed_at only in the newest builds if a repository rebuilds old versions.
   # ponytail: unwinds every package with an update in the period. Store the updates in their own collection if the landing page gets slow.
   def self.version_updates(repos, limit, name_key: nil)
     return [] if repos.empty?
@@ -61,7 +65,12 @@ class Package
       { "$replaceWith" => "$builds" },
       { "$match" => recent },
       # Leaves out the large fields, such as the file list.
-      { "$project" => { repo: 1, distro: 1, name: 1, arch: 1, version: 1, source_rpm: 1, version_changed_at: 1 } },
+      { "$project" => { repo: 1, distro: 1, name: 1, arch: 1, version: 1, release: 1, source_rpm: 1, build_time: 1, version_changed_at: 1 } },
+      # One build of each version, of x86_64 where there is one, then only the newest version.
+      { "$group" => { _id: { repo: "$repo", name: "$name", version: "$version", release: "$release" }, built: { "$max" => "$build_time" },
+        build: { "$top" => { sortBy: { arch: -1 }, output: "$$ROOT" } } } },
+      { "$group" => { _id: { repo: "$_id.repo", name: "$_id.name" }, build: { "$top" => { sortBy: { built: -1 }, output: "$build" } } } },
+      { "$replaceWith" => "$build" },
       { "$sort" => { version_changed_at: -1, name: 1 } },
       { "$group" => { _id: [ "$repo", { "$ifNull" => [ "$source_rpm", "$name" ] } ], build: { "$first" => "$$ROOT" }, names: { "$addToSet" => "$name" } } },
       { "$sort" => { "build.version_changed_at" => -1, "build.name" => 1 } },

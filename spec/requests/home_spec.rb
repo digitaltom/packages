@@ -383,6 +383,25 @@ RSpec.describe "Home page" do
     expect(response.body).not_to include("New versions", "vim-data 9.2", "devel-tool", "leap-tool", "old-tool", "rebuilt-tool")
   end
 
+  it "lists only the newest version of a package in each repository, of the x86_64 build" do
+    Repository.create!(key: "vscode", distribution: distribution("any"), project: "vscode", name: "vscode", base_url: "https://example.org/vscode", tier: "third-party")
+    distribution("tumbleweed")
+    builds = [ [ "1.9", "1", 3.days ], [ "1.10", "1", 2.days ], [ "1.10", "2", 1.day ] ].flat_map do |version, release, age|
+      # The build for aarch64 finishes later.
+      { "x86_64" => age, "aarch64" => age - 1.hour }.map do |arch, time|
+        { name: "code", repo: "vscode", distro: "any", arch:, version:, release:, source_rpm: "code-#{version}-#{release}.src.rpm", build_time: time.ago, version_changed_at: 1.hour.ago }
+      end
+    end
+    Package.create!(name: "code", builds:)
+
+    get root_path
+    expect(response.body.scan(/>code [^<]+</)).to eq([ ">code 1.10<" ])
+    expect(response.body).to include("arch=x86_64&amp;distro=any&amp;pkg=code")
+
+    get feed_path(pkg: "code")
+    expect(response.body.scan("<entry>").size).to eq(1)
+  end
+
   it "shows the changelog of the shown build in a closed section, with links for its references" do
     Distribution.create!(key: "tumbleweed", name: "openSUSE Tumbleweed", position: 0)
     Package.create!(name: "vim", builds: [ { name: "vim", repo: "tw", distro: "tumbleweed", arch: "x86_64", source_rpm: "vim-9.2-1.src.rpm" } ])
