@@ -8,6 +8,9 @@ class HomeController < ApplicationController
   LATEST_UPDATES = 15
   # The landing page lists the new versions of these distributions, and the advisories of the others.
   VERSION_UPDATE_DISTROS = [ "tumbleweed", Distribution::ANY ].freeze
+  # The landing page and the feed skip the new versions of these repositories,
+  # which would fill the list. The feed of one of their packages has them.
+  SKIPPED_UPDATE_REPOS = %w[microsoft-edge].freeze
 
   def show
     @distributions = Distribution.ordered.to_a
@@ -85,6 +88,7 @@ class HomeController < ApplicationController
     # The devel projects change too often.
     version_distros = selected.include?("tumbleweed") ? VERSION_UPDATE_DISTROS : []
     version_repos = repos.filter_map { |key, distro, tier| key if version_distros.include?(distro) && tier != "devel" }
+    version_repos -= SKIPPED_UPDATE_REPOS unless package
     @version_updates = Package.version_updates(version_repos, LATEST_UPDATES, name_key: package&.name_key)
     @entries = (@updates + @version_updates).sort_by { -(it.try(:issued_at) || it.version_changed_at).to_i }
   end

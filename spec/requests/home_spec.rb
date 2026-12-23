@@ -499,6 +499,21 @@ RSpec.describe "Updates feed" do
     expect(response).to have_http_status(:not_found)
   end
 
+  it "skips the new versions of Microsoft Edge, as the landing page does, but not in the feed of its package" do
+    Repository.create!(key: "microsoft-edge", distribution: distribution("any"), project: "edge", name: "edge", base_url: "https://example.org/edge", tier: "third-party")
+    Package.create!(name: "edge-canary", builds: [ { name: "edge-canary", repo: "microsoft-edge", distro: "any", arch: "x86_64", version: "9", version_changed_at: 1.minute.ago } ])
+
+    get root_path
+    expect(response.body).to include(">vim 2.0</a>")
+    expect(response.body).not_to include("edge-canary")
+
+    get feed_path
+    expect(entries.join).not_to include("edge-canary")
+
+    get feed_path(pkg: "edge-canary")
+    expect(entries.join).to include("edge-canary 9")
+  end
+
   it "is linked from the landing page with its selection, and from the package page with the package" do
     get root_path(updates: "leap-16.0")
     expect(response.body).to include(%(href="/updates.atom?distro=leap-16.0" rel="alternate"), %(aria-label="Atom feed of these updates" href="/updates.atom?distro=leap-16.0"))
