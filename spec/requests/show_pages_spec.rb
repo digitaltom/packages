@@ -202,9 +202,13 @@ RSpec.describe "Show pages" do
       "python3.13-requests-2.32.3-1.2.noarch.rpm", "2 KB", %(<span class="badge noarch">noarch</span>), "Package Changelog", %(src="/changelogs/#{changelog.id}"))
     expect(response.body).not_to include("- Update to 2.32.3", "not officially supported")
 
+    expect(response.body).not_to include("<dt>Source</dt>")
+
+    repository.update!(project: "devel:languages:python", tier: "devel")
     package.builds.first.update!(tier: "devel")
     get package_path("python3.13-requests")
-    expect(response.body).to include(%(<p class="note">This repository is not officially supported by openSUSE.</p>\n<div class="commands"))
+    expect(response.body).to include(%(<p class="note">This repository is not officially supported by openSUSE.</p>\n<div class="commands"),
+      "<dt>Source</dt>", %(href="https://build.opensuse.org/package/show/devel:languages:python/python-requests">python-requests</a>))
   end
 
   it "lists every version of a build, newest first" do

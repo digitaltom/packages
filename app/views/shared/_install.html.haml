@@ -1,6 +1,7 @@
 -# How to get a build: the detail pane of the search and each repository on the package page show it.
 -# builds give the install script and downloads the files. With version, a Version row comes first.
 -# With stacked, the values go below their labels on narrow screens. With lazy, the changelog loads when it opens.
+-# With source_url, a Source row links the source package.
 - if (note = tier_note(build.tier))
   %p.note= note
 = render "shared/commands", command: install_command(name, builds, repositories)
@@ -17,6 +18,9 @@
     - if (url = repositories[build.repo]&.public_url)
       = link_to icon(:external), url, class: "external", title: url, "aria-label": "The repository at #{url}", target: "_blank", rel: "noopener"
     = tier_badge(build.tier)
+  - if local_assigns[:source_url]
+    %dt Source
+    %dd= link_to build.source_name, source_url, title: "Source package on the Open Build Service", data: { turbo_frame: "_top" }
   - links = downloads.sort_by(&:arch).filter_map { download_link(it, repositories[it.repo]) }
   - if links.any?
     %dt Download

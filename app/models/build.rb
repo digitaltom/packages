@@ -50,6 +50,18 @@ class Build
     (!distro || self.distro == distro) && (!arch || [ arch, "noarch" ].include?(self.arch))
   end
 
+  # The page of the source package on build.opensuse.org, only for openSUSE:Factory
+  # and the devel projects, else nil. The other projects, such as those of Leap,
+  # often take the source from another project. repository: as for download_url.
+  # ponytail: the source RPM has the name of the spec file. For about 5 % of the packages, OBS has
+  # another package name, such as ImageMagick for ImageMagick-config_limited, and the page does not exist.
+  # Only a list of the packages from the OBS API can tell.
+  def obs_url(repository)
+    return unless source_name && repository && (repository.project == "openSUSE:Factory" || repository.tier == "devel")
+
+    "https://build.opensuse.org/package/show/#{repository.project}/#{source_name}"
+  end
+
   # The changelog of the source RPM of this build, or nil.
   def changelog = (Changelog.where(repo:, source_rpm:).first if source_rpm)
 

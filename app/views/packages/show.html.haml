@@ -61,7 +61,7 @@
                   -# Some distributions have a repository for each architecture. The pills tell their rows apart.
                   %span= safe_join(latest.map(&:arch).uniq.sort.map { badge(it) }, " ")
                 = render "shared/install", name: @package.name, build:, builds: latest, downloads: latest, repositories: @repositories,
-                  changelog: @changelogs[[ repo, build.source_rpm ]], lazy: true, stacked: true
+                  changelog: @changelogs[[ repo, build.source_rpm ]], lazy: true, stacked: true, source_url: build.obs_url(@repositories[repo])
                 - if versions.size > 1
                   %details.older
                     %summary= pluralize(versions.size - 1, "older version")
