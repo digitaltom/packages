@@ -173,6 +173,7 @@ mark { background: color-mix(in srgb, #f2c94c 18%, transparent); color: inherit;
 .download-row { display: flex; align-items: baseline; gap: 0.4em; min-width: 0; }
 .download-row .download { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .download-row .size { flex-shrink: 0; white-space: nowrap; }
+@media (width < 576px) { .download-row .installed { display: none; } }
 .older summary { cursor: pointer; color: var(--muted); font-size: 0.85rem; margin-top: 0.25rem; }
 .older ul { list-style: none; margin: 0.25rem 0 0; padding: 0 0 0 1rem; border-left: 2px solid var(--line); }
 .older li { padding: 0.2rem 0; }

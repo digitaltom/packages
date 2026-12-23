@@ -1,7 +1,7 @@
 -# How to get a build: the detail pane of the search and each repository on the package page show it.
 -# builds give the install script and downloads the files. With version, a Version row comes first.
 -# With stacked, the values go below their labels on narrow screens. With lazy, the changelog loads when it opens.
--# With source_url, a Source row links the source package.
+-# With source_url, a Source row links the source package. With installed, the installed size follows the download size.
 - if (note = tier_note(build.tier))
   %p.note= note
 = render "shared/commands", command: install_command(name, builds, repositories)
@@ -21,7 +21,7 @@
   - if local_assigns[:source_url]
     %dt Source
     %dd= link_to build.source_name, source_url, title: "Source package on the Open Build Service", data: { turbo_frame: "_top" }
-  - links = downloads.sort_by(&:arch).filter_map { download_link(it, repositories[it.repo]) }
+  - links = downloads.sort_by(&:arch).filter_map { download_link(it, repositories[it.repo], installed: local_assigns[:installed]) }
   - if links.any?
     %dt Download
     %dd= safe_join(links.map { tag.div(it, class: "download-row") })

@@ -151,6 +151,20 @@ RSpec.describe "Show pages" do
       %(<dt>Config</dt>\n<dd>\n<ul class="files">\n<li>/etc/requests.conf</li>))
   end
 
+  it "shows the group, and the installed size after the download size" do
+    package = Package.find_by(name_key: "python3.13-requests")
+    package.builds.first.update!(package_size: 1024)
+    get package_path("python3.13-requests")
+    expect(response.body).to include(%(<span class="size">1 KB</span>))
+    expect(response.body).not_to include("<dt>Group</dt>")
+
+    package.update!(group: "Development/Languages/Python")
+    package.builds.first.update!(installed_size: 2048)
+    get package_path("python3.13-requests")
+    expect(response.body).to match(%r{<dt>Group</dt>\s*<dd>Development/Languages/Python</dd>})
+    expect(response.body).to include(%(<span class="size">1 KB<span class="installed"> · 2 KB installed</span></span>))
+  end
+
   it "lists the 5 newest advisories of a package, linked to their pages" do
     get package_path("python3.13-requests")
     expect(response.body).not_to include("Latest patch advisories")

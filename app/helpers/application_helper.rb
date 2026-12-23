@@ -14,12 +14,16 @@ module ApplicationHelper
 
   # A link to the RPM file of a build, with the text, by default the file name,
   # and the size of the file after it. Nothing if the build has no file path
-  # or its repository is gone.
-  def download_link(build, repository, text: nil)
+  # or its repository is gone. With installed, the size after the install follows,
+  # which the stylesheet hides on mobile.
+  def download_link(build, repository, text: nil, installed: false)
     url = build.download_url(repository) or return
     file = File.basename(url)
     link = link_to text || file, url, class: "download", title: "Download #{file}", "aria-label": "Download #{file}", data: { turbo_frame: "_top" }
-    build.package_size ? safe_join([ link, tag.span(number_to_human_size(build.package_size), class: "size") ], " ") : link
+    return link unless build.package_size
+
+    installed_size = tag.span(" · #{number_to_human_size(build.installed_size)} installed", class: "installed") if installed && build.installed_size
+    safe_join([ link, tag.span(safe_join([ number_to_human_size(build.package_size), installed_size ]), class: "size") ], " ")
   end
 
   # A pill with the text, such as a tier (official, devel or third-party) such as official.
