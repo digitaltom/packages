@@ -151,6 +151,21 @@ RSpec.describe "Show pages" do
       %(<dt>Config</dt>\n<dd>\n<ul class="files">\n<li>/etc/requests.conf</li>))
   end
 
+  it "lists the 5 newest advisories of a package, linked to their pages" do
+    get package_path("python3.13-requests")
+    expect(response.body).not_to include("Latest patch advisories")
+
+    advisories = (1..6).map do |days|
+      Advisory.create!(repo: "leap-16.0-oss", advisory_id: "leap-#{days}", title: "Update #{days}", severity: "important", issued_at: days.days.ago,
+        references: [ { "type" => "cve", "id" => "CVE-2026-#{days}" } ], packages: [ { "name" => "python3.13-requests" } ])
+    end
+    Advisory.create!(repo: "leap-16.0-oss", advisory_id: "other", title: "Update for curl", issued_at: 1.hour.ago, packages: [ { "name" => "curl" } ])
+
+    get package_path("python3.13-requests")
+    expect(response.body.scan(/>Update [^<]+</)).to eq((1..5).map { ">Update #{it}<" })
+    expect(response.body).to include("Latest patch advisories", %(href="/advisories/#{advisories.first.id}"), "(Fixes 1 CVE)", "badge important", "openSUSE Leap 16.0 ·")
+  end
+
   it "filters the builds of a package by distribution and architecture" do
     package = Package.find_by(name_key: "python3.13-requests")
     package.builds.create!(repo: "tw-oss", distro: "tumbleweed", arch: "x86_64", version: "2.32.4", release: "1.1")

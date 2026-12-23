@@ -1,10 +1,14 @@
 class PackagesController < ApplicationController
+  # How many patch advisories the page lists, newest first.
+  LATEST_ADVISORIES = 5
+
   def show
     @package = Package.named(params[:name])
     @distributions = Distribution.ordered.index_by(&:key)
     order = @distributions.keys
     builds = @package.builds.sort_by { [ order.index(it.distro) || order.size, it.repo ] }
     @repositories = @package.repositories
+    @advisories = Advisory.latest(LATEST_ADVISORIES, @repositories.keys, name: @package.name)
     @config, @programs = @package.config_and_programs
     @distro = params[:distro].to_s.presence
     @arches = builds.map(&:arch).uniq.sort

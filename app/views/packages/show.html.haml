@@ -19,6 +19,17 @@
           - files.each do |file|
             %li= file
 
+  - if @advisories.any?
+    %h2 Latest patch advisories
+    %ul.updates
+      - @advisories.each do |advisory|
+        %li
+          = link_to advisory.display_title, advisory_path(advisory)
+          - if (fixes = advisory.reference_counts)
+            %span.fixes= "(#{fixes})"
+          = badge(advisory.severity)
+          %span.muted= safe_join([ @distributions[@repositories[advisory.repo].distro]&.name, time_tag(advisory.issued_at) ].compact, " · ")
+
   %h2 Builds
   = form_with url: package_path(@package), method: :get, class: "search",
     data: { turbo_frame: "builds", turbo_action: "advance", controller: "search", action: "change->search#submit" } do |form|
