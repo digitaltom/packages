@@ -1,13 +1,14 @@
 # Package search on MongoDB's built-in indexes (phase 1 of the design).
-# Results rank in this order: exact name, name prefix, match inside the name
-# (name_tokens), a file of a build, then the $text score over name and
-# summary. An empty query returns all packages that match the filters, in the
-# order of their names.
+# Results rank in this order: exact name, a command or file with exactly the
+# name or path of the query, name prefix, match inside the name (name_tokens),
+# a file below the path of the query, then the $text score over name and summary.
+# An empty query returns all packages that match the filters, in the order of
+# their names.
 class PackageSearch
   PER_PAGE = 20
   MAX_PER_PAGE = 100
   MAX_QUERY_LENGTH = 100
-  # ponytail: each of the four queries returns at most this many names, so total stops at 4 x CANDIDATES. Move to $search (phase 2) for exact counts.
+  # ponytail: each of the ranked queries returns at most this many names, so total is too low for broad terms. Move to $search (phase 2) for exact counts.
   CANDIDATES = 500
   # A query without a slash finds the commands of that name in these directories.
   # ponytail: misses commands in other bin directories, such as /usr/lib/foo/bin, because the import keeps only these (see Repodata). Store and match the file names alone if users miss them.
@@ -42,9 +43,9 @@ class PackageSearch
   # The query as the search uses it: without outer spaces, and cut to MAX_QUERY_LENGTH.
   def self.clean(query) = query.to_s.strip.first(MAX_QUERY_LENGTH)
 
-  def self.rank(query_key, prefix_keys, token_keys, text_keys)
-    by_length = ->(key) { [ key == query_key ? 0 : 1, key.length, key ] }
-    (prefix_keys.sort_by(&by_length) + token_keys.sort_by(&by_length) + text_keys).uniq
+  def self.rank(query_key, file_keys, prefix_keys, token_keys, other_keys)
+    by_length = ->(key) { [ key.length, key ] }
+    ((prefix_keys & [ query_key ]) + [ file_keys, prefix_keys, token_keys ].flat_map { it.sort_by(&by_length) } + other_keys).uniq
   end
 
   private
@@ -64,18 +65,25 @@ class PackageSearch
     tokens = key.split(/[\s\-_.+]+/).reject(&:empty?)
     prefix = name_keys(name_key: /\A#{Regexp.escape(key)}/)
     token = tokens.empty? ? [] : name_keys(name_tokens: { "$all" => tokens.map { /\A#{Regexp.escape(it)}/ } })
-    self.class.rank(key, prefix, token, file_keys + text_keys)
+    self.class.rank(key, file_keys, prefix, token, path_keys + text_keys)
   end
 
-  # The packages with a build that has a file that starts with the query, such
-  # as /etc/ssh/, if it starts with a slash. Else those with a command of that
+  # The packages with a build that has the file of the query, such as
+  # /usr/bin/rg, if it starts with a slash. Else those with a command of that
   # name, in the case of the query or in lowercase, such as rg for ripgrep.
   def file_keys
-    return name_keys({}, { "$in" => BIN_DIRS.product([ @query, @query.downcase ]).map { it.join("/") } }) unless @query.start_with?("/")
-    return [] if TOP_DIRS.any? { it.start_with?(@query) }
+    paths = path? ? [ @query ] : BIN_DIRS.product([ @query, @query.downcase ]).map { it.join("/") }
+    name_keys({}, { "$in" => paths })
+  end
+
+  # The packages with a build that has a file that starts with the path of the query, such as /etc/ssh/.
+  def path_keys
+    return [] if !path? || TOP_DIRS.any? { it.start_with?(@query) }
 
     name_keys({}, /\A#{Regexp.escape(@query)}/)
   end
+
+  def path? = @query.start_with?("/")
 
   def name_keys(filter, files = nil)
     Package.collection.find(filter.merge(build_filter(files))).projection(name_key: 1)

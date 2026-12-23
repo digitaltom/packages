@@ -30,13 +30,13 @@ RSpec.describe PackageSearch do
     expect(names("editor")).to eq(%w[nano])
   end
 
-  it "finds the packages with a command of that name, or with a file below a path, after the name matches" do
+  it "finds the packages with a command of that name, or with a file below a path" do
     package "ripgrep", files: %w[/usr/bin/rg]
     package "openssh-server", distro: "leap-16.0", files: %w[/etc/ssh/sshd_config /usr/sbin/sshd]
     package "rgb", files: %w[/usr/bin/showrgb]
 
-    expect(names("rg")).to eq(%w[rgb ripgrep])
-    expect(names("RG")).to eq(%w[rgb ripgrep])
+    expect(names("rg")).to eq(%w[ripgrep rgb])
+    expect(names("RG")).to eq(%w[ripgrep rgb])
     expect(names("sshd")).to eq(%w[openssh-server])
     expect(names("/etc/ssh/")).to eq(%w[openssh-server])
     expect(names("/usr/bin/r")).to eq(%w[ripgrep])
@@ -44,6 +44,14 @@ RSpec.describe PackageSearch do
     expect(names("/etc/")).to eq([])
     expect(names("/usr/b")).to eq([])
     expect(names("sshd", distro: "tumbleweed")).to eq([])
+  end
+
+  it "ranks a command after the exact name and before the other names, and an exact path before longer paths" do
+    package "busybox-vi", files: %w[/usr/bin/vim]
+    package "a-tools", files: %w[/usr/bin/vimdiff]
+
+    expect(names("vim")).to eq(%w[vim busybox-vi vim-data gvim neovim])
+    expect(names("/usr/bin/vim")).to start_with("busybox-vi", "a-tools")
   end
 
   it "filters by distribution and architecture, and counts noarch for every architecture" do
@@ -69,8 +77,8 @@ RSpec.describe PackageSearch do
 end
 
 RSpec.describe PackageSearch, ".rank" do
-  it "puts the exact match first and shorter names before longer names" do
-    expect(described_class.rank("vim", %w[vim-data vim vim-x], %w[gvim vim], %w[neovim gvim]))
-      .to eq(%w[vim vim-x vim-data gvim neovim])
+  it "puts the exact name first, then the file matches, and shorter names before longer names" do
+    expect(described_class.rank("vim", %w[busybox-vi vim], %w[vim-data vim vim-x], %w[gvim vim], %w[neovim gvim]))
+      .to eq(%w[vim busybox-vi vim-x vim-data gvim neovim])
   end
 end
